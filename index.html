@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>የአምባሻው ዶክተር ማሰልጠኛ</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: var(--tg-theme-bg-color, #f4f6f9);
+      --card: var(--tg-theme-secondary-bg-color, #ffffff);
+      --text: var(--tg-theme-text-color, #111827);
+      --hint: var(--tg-theme-hint-color, #6b7280);
+      --btn: var(--tg-theme-button-color, #0f766e);
+      --btn-text: var(--tg-theme-button-text-color, #ffffff);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: system-ui, -apple-system, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    }
+
+    h1 { margin: 0 0 6px; font-size: 20px; }
+    p { margin: 0; color: var(--hint); font-size: 14px; }
+
+    .module {
+      border: 1px solid rgba(107, 114, 128, 0.2);
+      border-radius: 12px;
+      padding: 12px;
+      margin-top: 10px;
+    }
+    .module h3 { margin: 0 0 6px; font-size: 16px; }
+    .module p { margin-bottom: 10px; }
+
+    textarea {
+      width: 100%;
+      min-height: 90px;
+      border-radius: 10px;
+      border: 1px solid rgba(107, 114, 128, 0.35);
+      padding: 10px;
+      font-size: 14px;
+      background: var(--bg);
+      color: var(--text);
+      resize: vertical;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    button {
+      flex: 1;
+      border: none;
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      background: var(--btn);
+      color: var(--btn-text);
+      cursor: pointer;
+    }
+
+    button.secondary {
+      background: rgba(107, 114, 128, 0.18);
+      color: var(--text);
+    }
+
+    .status {
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--hint);
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>የአምባሻው ዶክተር ማሰልጠኛ</h1>
+    <p id="welcome">ተጠቃሚ እየተረጋገጠ ነው...</p>
+  </div>
+
+  <div class="card">
+    <strong>የስልጠና ክፍሎች</strong>
+
+    <div class="module">
+      <h3>1. መግቢያ እና መመሪያ</h3>
+      <p>የሰነድ አቀራረጽ እና የስልጠና ቅደም ተከተል።</p>
+      <button class="secondary" onclick="selectTopic('መግቢያ እና መመሪያ')">ምረጥ</button>
+    </div>
+
+    <div class="module">
+      <h3>2. የሰነድ ዝግጅት</h3>
+      <p>ነጥቦችን ማደራጀት፣ ማረም እና ማጠቃለል።</p>
+      <button class="secondary" onclick="selectTopic('የሰነድ ዝግጅት')">ምረጥ</button>
+    </div>
+
+    <div class="module">
+      <h3>3. ጥያቄ እና ልምምድ</h3>
+      <p>ከስልጠናው ጋር የተያያዙ ጥያቄዎችን መላክ።</p>
+      <button class="secondary" onclick="selectTopic('ጥያቄ እና ልምምድ')">ምረጥ</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <strong>ማስታወሻ ወይም ጥያቄ ለቦቱ</strong>
+    <textarea id="note" placeholder="የመረጡትን ክፍል ማስታወሻ ወይም ጥያቄ እዚህ ይጻፉ..."></textarea>
+    <div class="row">
+      <button onclick="sendToBot()">ወደ ቦቱ ላክ</button>
+      <button class="secondary" onclick="tg.close()">ዝጋ</button>
+    </div>
+    <div class="status" id="status"></div>
+  </div>
+
+  <script>
+    const tg = window.Telegram.WebApp;
+    tg.ready();
+    tg.expand();
+
+    const user = tg.initDataUnsafe?.user;
+    document.getElementById("welcome").textContent = user
+      ? `ሰላም ${user.first_name} — ወደ ሚኒ አፑ እንኳን ደህና መጡ።`
+      : "ከቴሌግራም ውጭ ተከፍቷል (ለሙሉ ባህሪ ከቴሌግራም ይክፈቱት)።";
+
+    function selectTopic(topic) {
+      const box = document.getElementById("note");
+      box.value = `ርዕስ: ${topic}\nጥያቄ/ማስታወሻ: `;
+      box.focus();
+      document.getElementById("status").textContent = `"${topic}" ተመርጧል።`;
+    }
+
+    function sendToBot() {
+      const text = document.getElementById("note").value.trim();
+      const status = document.getElementById("status");
+      if (!text) {
+        status.textContent = "እባክዎ መጀመሪያ ማስታወሻ ወይም ጥያቄ ይጻፉ።";
+        return;
+      }
+
+      if (tg.initDataUnsafe?.query_id || tg.initData) {
+        tg.sendData(JSON.stringify({ type: "training_note", message: text }));
+        status.textContent = "መረጃው ወደ ቦቱ ተልኳል።";
+      } else {
+        status.textContent = "ከቴሌግራም ሚኒ አፕ ውስጥ ሲከፈት ብቻ ወደ ቦቱ ይላካል።";
+      }
+    }
+  </script>
+</body>
+</html>
