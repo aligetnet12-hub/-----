@@ -3,159 +3,462 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>የአምባሻው ዶክተር ማሰልጠኛ</title>
+  <title>የአምባሻው ዶክተር ኦንላይን ማሰልጠኛ</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
-      --bg: var(--tg-theme-bg-color, #f4f6f9);
-      --card: var(--tg-theme-secondary-bg-color, #ffffff);
-      --text: var(--tg-theme-text-color, #111827);
-      --hint: var(--tg-theme-hint-color, #6b7280);
-      --btn: var(--tg-theme-button-color, #0f766e);
-      --btn-text: var(--tg-theme-button-text-color, #ffffff);
+      --primary: #144272;
+      --accent: #1f6feb;
+      --success: #198754;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --bg: #f2f5f9;
+      --card: #ffffff;
+      --border: #dce3ec;
+      --text: #1e293b;
+      --muted: #556275;
     }
-
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      padding: 16px;
-      font-family: system-ui, -apple-system, Arial, sans-serif;
+      padding: 14px 14px 85px;
+      font-family: "Noto Sans Ethiopic", Arial, sans-serif;
       background: var(--bg);
       color: var(--text);
+      line-height: 1.6;
+    }
+    .container { max-width: 720px; margin: 0 auto; }
+
+    .toast-banner {
+      position: fixed; top: 14px; left: 50%;
+      transform: translateX(-50%) translateY(-140%);
+      background: #065f46; color: #fff;
+      padding: 12px 20px; border-radius: 12px;
+      font-size: 14px; font-weight: bold; z-index: 9999;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.22);
+      transition: transform 0.3s ease; max-width: 92%; text-align: center;
+    }
+    .toast-banner.show { transform: translateX(-50%) translateY(0); }
+    .toast-banner.error { background: #b91c1c; }
+
+    .header-card {
+      background: linear-gradient(135deg, #0f2c59, #1f6feb);
+      color: #fff; padding: 20px; border-radius: 14px;
+      margin-bottom: 14px; box-shadow: 0 4px 14px rgba(15, 44, 89, 0.18);
+    }
+    .header-card h1 { margin: 0 0 6px; font-size: 20px; }
+    .header-card p { margin: 0; font-size: 13px; opacity: 0.92; }
+    .stats-bar {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 8px; margin-top: 14px;
+    }
+    .stat-box {
+      background: rgba(255,255,255,0.14);
+      padding: 10px; border-radius: 10px; text-align: center;
+    }
+    .stat-box strong { display: block; font-size: 15px; }
+    .stat-box span { font-size: 11px; opacity: 0.9; }
+
+    .tabs {
+      display: flex; gap: 6px; overflow-x: auto;
+      padding-bottom: 6px; margin-bottom: 12px;
+    }
+    .tab-btn {
+      border: 1px solid var(--border); background: var(--card);
+      color: var(--text); padding: 9px 12px; border-radius: 10px;
+      font-size: 12.5px; font-weight: bold; cursor: pointer; white-space: nowrap;
+    }
+    .tab-btn.active {
+      background: var(--primary); color: #fff; border-color: var(--primary);
     }
 
-    .card {
-      background: var(--card);
-      border-radius: 14px;
-      padding: 16px;
-      margin-bottom: 14px;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    .panel {
+      display: none; background: var(--card);
+      border: 1px solid var(--border); border-radius: 14px;
+      padding: 18px; box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+    }
+    .panel.active { display: block; }
+    h2, h3 { color: var(--primary); margin-top: 0; }
+
+    .info-block {
+      background: #f8fafc; border-left: 4px solid var(--accent);
+      padding: 12px 14px; border-radius: 8px; margin-bottom: 12px; font-size: 14px;
+    }
+    .notice-box {
+      background: #fffbeb; border: 1px solid #fde68a; color: #92400e;
+      padding: 10px 12px; border-radius: 9px; font-size: 13px; margin-bottom: 14px;
+    }
+    .payment-box {
+      background: #f0f7ff; border: 1px solid #bfdbfe; border-radius: 10px;
+      padding: 12px 14px; margin-bottom: 14px; font-size: 13.5px;
+    }
+    .course-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 6px;
+      padding: 6px; border-radius: 10px; border: 1px solid transparent;
+    }
+    .course-grid.field-error {
+      border: 2px solid var(--danger) !important;
+      background: var(--danger-bg) !important;
+    }
+    .course-chip {
+      display: flex; align-items: center; gap: 8px;
+      background: #f8fafc; border: 1px solid var(--border);
+      padding: 9px 11px; border-radius: 9px; font-size: 13.5px; cursor: pointer;
+    }
+    .course-chip input { width: auto; margin: 0; }
+
+    .field { margin-bottom: 14px; }
+    label { display: block; font-weight: bold; margin-bottom: 5px; font-size: 14px; }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1;
+      border-radius: 9px; font-size: 15px; font-family: inherit; background: #fff;
+    }
+    .field-error {
+      border: 2px solid var(--danger) !important;
+      background: var(--danger-bg) !important;
+    }
+    .error-msg {
+      display: none; color: var(--danger); font-size: 12px; font-weight: bold; margin-top: 4px;
+    }
+    .error-msg.visible { display: block; }
+    .error-msg.visible::before { content: "⚠️ "; }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    .photo-preview {
+      display: none; margin-top: 8px; max-width: 150px; max-height: 150px;
+      border-radius: 8px; border: 1px solid #cbd5e1; object-fit: cover;
     }
 
-    h1 { margin: 0 0 6px; font-size: 20px; }
-    p { margin: 0; color: var(--hint); font-size: 14px; }
-
-    .module {
-      border: 1px solid rgba(107, 114, 128, 0.2);
-      border-radius: 12px;
-      padding: 12px;
-      margin-top: 10px;
+    .btn-primary {
+      width: 100%; padding: 12px; background: var(--primary); color: #fff;
+      border: none; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer;
     }
-    .module h3 { margin: 0 0 6px; font-size: 16px; }
-    .module p { margin-bottom: 10px; }
-
-    textarea {
-      width: 100%;
-      min-height: 90px;
-      border-radius: 10px;
-      border: 1px solid rgba(107, 114, 128, 0.35);
-      padding: 10px;
-      font-size: 14px;
-      background: var(--bg);
-      color: var(--text);
-      resize: vertical;
+    .btn-secondary {
+      width: 100%; padding: 11px; background: #334155; color: #fff;
+      border: none; border-radius: 10px; font-size: 14px; font-weight: bold; cursor: pointer; margin-top: 8px;
     }
-
-    .row {
-      display: flex;
-      gap: 10px;
-      margin-top: 12px;
+    .receipt {
+      display: none; border: 2px dashed var(--success); border-radius: 12px;
+      padding: 16px; background: #f0fdf4; margin-top: 14px;
     }
-
-    button {
-      flex: 1;
-      border: none;
-      border-radius: 10px;
-      padding: 12px;
-      font-size: 15px;
-      font-weight: 600;
-      background: var(--btn);
-      color: var(--btn-text);
-      cursor: pointer;
+    .receipt-row {
+      display: flex; justify-content: space-between; gap: 10px;
+      padding: 7px 0; border-bottom: 1px solid #d1fae5; font-size: 14px;
     }
-
-    button.secondary {
-      background: rgba(107, 114, 128, 0.18);
-      color: var(--text);
-    }
-
-    .status {
-      margin-top: 10px;
-      font-size: 13px;
-      color: var(--hint);
-    }
+    ul { padding-left: 18px; margin: 6px 0 12px; }
+    li { margin-bottom: 6px; font-size: 14px; }
   </style>
 </head>
 <body>
-  <div class="card">
-    <h1>የአምባሻው ዶክተር ማሰልጠኛ</h1>
-    <p id="welcome">ተጠቃሚ እየተረጋገጠ ነው...</p>
-  </div>
+  <div id="toastBanner" class="toast-banner"></div>
 
-  <div class="card">
-    <strong>የስልጠና ክፍሎች</strong>
-
-    <div class="module">
-      <h3>1. መግቢያ እና መመሪያ</h3>
-      <p>የሰነድ አቀራረጽ እና የስልጠና ቅደም ተከተል።</p>
-      <button class="secondary" onclick="selectTopic('መግቢያ እና መመሪያ')">ምረጥ</button>
+  <div class="container">
+    <!-- ዳሽቦርድ -->
+    <div class="header-card">
+      <h1>የአምባሻው ዶክተር ኦንላይን ማሰልጠኛ</h1>
+      <p>ቅድሚያ ተመዝገብ — ለሀገር ውስጥና ለውጭ ሀገር ሰልጣኞች ክፍት</p>
+      <div class="stats-bar">
+        <div class="stat-box">
+          <strong>200 ብር</strong>
+          <span>መመዝገቢያ</span>
+        </div>
+        <div class="stat-box">
+          <strong>6 ኮርሶች</strong>
+          <span>ኦንላይን ትምህርት</span>
+        </div>
+        <div class="stat-box">
+          <strong>50% ቅናሽ</strong>
+          <span>1,500 ብር / ትምህርት</span>
+        </div>
+      </div>
     </div>
 
-    <div class="module">
-      <h3>2. የሰነድ ዝግጅት</h3>
-      <p>ነጥቦችን ማደራጀት፣ ማረም እና ማጠቃለል።</p>
-      <button class="secondary" onclick="selectTopic('የሰነድ ዝግጅት')">ምረጥ</button>
+    <!-- የመዝለያ ታቦች -->
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="registerTab">📋 ተመዝገብ</button>
+      <button class="tab-btn" data-tab="coursesTab">📚 መረጃ &amp; ነፃ</button>
+      <button class="tab-btn" data-tab="receiptTab">🧾 ደረሰኝ ላክ</button>
     </div>
 
-    <div class="module">
-      <h3>3. ጥያቄ እና ልምምድ</h3>
-      <p>ከስልጠናው ጋር የተያያዙ ጥያቄዎችን መላክ።</p>
-      <button class="secondary" onclick="selectTopic('ጥያቄ እና ልምምድ')">ምረጥ</button>
-    </div>
-  </div>
+    <!-- 1. ምዝገባ ፎርም -->
+    <div id="registerTab" class="panel active">
+      <h2>📋 ቅድሚያ ተመዝገብ (መመዝገቢያ 200 ብር)</h2>
+      <div class="notice-box">
+        📸 ምዝገባውን ካጠናቀቁ በኋላ <strong>ስክሪን ሹት (Screenshot)</strong> ይያዙና ወደ ቀጣይ መረጃ / ደረሰኝ ላክ ታብ ይሂዱ።
+      </div>
 
-  <div class="card">
-    <strong>ማስታወሻ ወይም ጥያቄ ለቦቱ</strong>
-    <textarea id="note" placeholder="የመረጡትን ክፍል ማስታወሻ ወይም ጥያቄ እዚህ ይጻፉ..."></textarea>
-    <div class="row">
-      <button onclick="sendToBot()">ወደ ቦቱ ላክ</button>
-      <button class="secondary" onclick="tg.close()">ዝጋ</button>
+      <form id="regForm" novalidate>
+        <div class="field">
+          <label for="fullName">ስም እስከ አያት *</label>
+          <input type="text" id="fullName" placeholder="ሙሉ ስምዎን እስከ አያት ያስገቡ" />
+          <div class="error-msg" id="err-fullName">ስም እስከ አያት ያስገቡ።</div>
+        </div>
+
+        <div class="field">
+          <label for="phone">ስልክ ቁጥር *</label>
+          <input type="text" id="phone" placeholder="09... / 07... ወይም ዓለም አቀፍ ስልክ" />
+          <div class="error-msg" id="err-phone">ትክክለኛ ስልክ ቁጥር ያስገቡ።</div>
+        </div>
+
+        <div class="field">
+          <label for="address">አድራሻ *</label>
+          <input type="text" id="address" placeholder="ከተማ / ክልል / ሀገር" />
+          <div class="error-msg" id="err-address">አድራሻ ያስገቡ።</div>
+        </div>
+
+        <div class="field">
+          <label for="photo">ፎቶ *</label>
+          <input type="file" id="photo" accept="image/*" />
+          <img id="photoPreview" class="photo-preview" alt="ፎቶ ቅድመ-ዕይታ" />
+          <div class="error-msg" id="err-photo">ፎቶ ያስገቡ።</div>
+        </div>
+
+        <div class="field">
+          <label for="idType">መታወቂያ (ሀገር ውስጥ፡ ፋይዳ | ውጭ፡ ፓስፖርት) *</label>
+          <select id="idType">
+            <option value="">-- ይምረጡ --</option>
+            <option value="ፋይዳ (ሀገር ውስጥ)">ፋይዳ (ሀገር ውስጥ)</option>
+            <option value="ፓስፖርት (ውጭ ሀገር)">ፓስፖርት (ውጭ ሀገር)</option>
+          </select>
+          <div class="error-msg" id="err-idType">የመታወቂያ አይነት ይምረጡ።</div>
+        </div>
+
+        <div class="field">
+          <label for="idNumber">የመታወቂያ ቁጥር አስገባ *</label>
+          <input type="text" id="idNumber" placeholder="የፋይዳ ወይም የፓስፖርት ቁጥር" />
+          <div class="error-msg" id="err-idNumber">የመታወቂያ ቁጥር ያስገቡ።</div>
+        </div>
+
+        <div class="field">
+          <label>የመረጡት የትምህርት አይነት (1 ወይም 2 ይምረጡ) *</label>
+          <div class="course-grid" id="courseChoices">
+            <label class="course-chip"><input type="checkbox" value="አምባሻ" /> አምባሻ</label>
+            <label class="course-chip"><input type="checkbox" value="ዳቦ" /> ዳቦ</label>
+            <label class="course-chip"><input type="checkbox" value="እንጀራ" /> እንጀራ</label>
+            <label class="course-chip"><input type="checkbox" value="ድፎ" /> ድፎ</label>
+            <label class="course-chip"><input type="checkbox" value="ቆቀር" /> ቆቀር</label>
+            <label class="course-chip"><input type="checkbox" value="ቦንቦሊኖ" /> ቦንቦሊኖ</label>
+          </div>
+          <div class="hint">አንድ ከሆነ አንድ፣ ሁለት ከሆነ ሁለት ትምህርት መምረጥ ይችላሉ።</div>
+          <div class="error-msg" id="err-courses">1 ወይም 2 ትምህርቶችን ብቻ ይምረጡ።</div>
+        </div>
+
+        <button type="submit" class="btn-primary">ምዝገባ አጠናቅቅ</button>
+      </form>
+
+      <div id="regReceipt" class="receipt">
+        <h3 style="color: var(--success); text-align:center;">✅ የምዝገባ ማረጋገጫ (ስክሪን ሹት ይያዙ)</h3>
+        <div id="regReceiptContent"></div>
+        <button type="button" class="btn-secondary" onclick="switchTab('receiptTab')">🧾 ወደ ደረሰኝ ላክ ይሂዱ</button>
+      </div>
     </div>
-    <div class="status" id="status"></div>
+
+    <!-- 2. መረጃ፣ ነፃ ትምህርቶች እና ክፍያ -->
+    <div id="coursesTab" class="panel">
+      <h2>📚 የምንሰጣቸው የኦንላይን ትምህርቶች</h2>
+      <ol>
+        <li>አምባሻ</li>
+        <li>ዳቦ</li>
+        <li>እንጀራ</li>
+        <li>ድፎ</li>
+        <li>ቆቀር</li>
+        <li>ቦንቦሊኖ</li>
+      </ol>
+
+      <h3>🎁 ከዚህ በኋላ በነፃ የሚሰጡ</h3>
+      <ul>
+        <li>ዶናት</li>
+        <li>ጣፋጭ ዳቦ</li>
+        <li>ዕውቀቱ ኖሯቸው ለተደናገሩ ነፃ ምክር አገልግሎት</li>
+      </ul>
+
+      <div class="payment-box">
+        <strong>💳 ክፍያን በተመለከተ፦</strong><br>
+        ለአጭር ጊዜ የሚቆይ የ<strong>50% ቅናሽ</strong> ተደርጎ ከ<strong>3,000 ብር</strong> ወደ <strong>1,500 ብር</strong> (በ1 ትምህርት) ዝቅ ብሏል።<br>
+        <strong>ቴሌብር፦</strong> <code>0912940914</code><br>
+        <strong>CBE፦</strong> <code>1000546202899</code> (Ali Getnet)<br>
+        <strong>ለበለጠ መረጃ፦</strong> በውስጥ ያናግሩን ወይም <code>0919614701</code>
+      </div>
+    </div>
+
+    <!-- 3. ደረሰኝ ላክ -->
+    <div id="receiptTab" class="panel">
+      <h2>🧾 ደረሰኝ ላክ</h2>
+      <div class="notice-box">
+        የደረሰኝ ቁጥር እና ስክሪን ሹት አስገብተው <strong>Submit</strong> ያድርጉ፣ ከዚያ ስክሪን ሹት ይዘው በውስጥ ይላኩ።
+      </div>
+
+      <form id="receiptForm" novalidate>
+        <div class="field">
+          <label for="receiptNo">የደረሰኝ ቁጥር *</label>
+          <input type="text" id="receiptNo" placeholder="የቴሌብር ወይም የCBE Transaction ቁጥር" />
+          <div class="error-msg" id="err-receiptNo">የደረሰኝ ቁጥር ያስገቡ።</div>
+        </div>
+
+        <div class="field">
+          <label for="receiptShot">የስክሪን ሹት ፎቶ *</label>
+          <input type="file" id="receiptShot" accept="image/*" />
+          <img id="receiptPreview" class="photo-preview" alt="ደረሰኝ ቅድመ-ዕይታ" />
+          <div class="error-msg" id="err-receiptShot">የክፍያ ስክሪን ሹት ያስገቡ።</div>
+        </div>
+
+        <button type="submit" class="btn-primary">Submit ደረሰኝ</button>
+      </form>
+
+      <div id="payReceipt" class="receipt">
+        <h3 style="color: var(--success); text-align:center;">✅ ደረሰኝ ተዘጋጅቷል</h3>
+        <div id="payReceiptContent"></div>
+        <button type="button" class="btn-secondary" onclick="window.print()">🖨️ አትም / PDF አስቀምጥ</button>
+      </div>
+    </div>
   </div>
 
   <script>
-    const tg = window.Telegram.WebApp;
-    tg.ready();
-    tg.expand();
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) { tg.ready(); tg.expand(); }
 
-    const user = tg.initDataUnsafe?.user;
-    document.getElementById("welcome").textContent = user
-      ? `ሰላም ${user.first_name} — ወደ ሚኒ አፑ እንኳን ደህና መጡ።`
-      : "ከቴሌግራም ውጭ ተከፍቷል (ለሙሉ ባህሪ ከቴሌግራም ይክፈቱት)።";
-
-    function selectTopic(topic) {
-      const box = document.getElementById("note");
-      box.value = `ርዕስ: ${topic}\nጥያቄ/ማስታወሻ: `;
-      box.focus();
-      document.getElementById("status").textContent = `"${topic}" ተመርጧል።`;
+    function showToast(msg, isError = false) {
+      const el = document.getElementById('toastBanner');
+      el.textContent = msg;
+      el.className = 'toast-banner show' + (isError ? ' error' : '');
+      setTimeout(() => el.classList.remove('show'), 3200);
     }
 
-    function sendToBot() {
-      const text = document.getElementById("note").value.trim();
-      const status = document.getElementById("status");
-      if (!text) {
-        status.textContent = "እባክዎ መጀመሪያ ማስታወሻ ወይም ጥያቄ ይጻፉ።";
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
+      document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === tabId));
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    function bindPreview(inputId, imgId) {
+      const input = document.getElementById(inputId);
+      input.addEventListener('change', function() {
+        const img = document.getElementById(imgId);
+        if (this.files && this.files[0]) {
+          img.src = URL.createObjectURL(this.files[0]);
+          img.style.display = 'block';
+          toggleErr(inputId, 'err-' + inputId, false);
+        } else {
+          img.style.display = 'none';
+        }
+      });
+    }
+    bindPreview('photo', 'photoPreview');
+    bindPreview('receiptShot', 'receiptPreview');
+
+    const checkboxes = Array.from(document.querySelectorAll('#courseChoices input[type="checkbox"]'));
+    const courseGrid = document.getElementById('courseChoices');
+    const coursesErr = document.getElementById('err-courses');
+
+    checkboxes.forEach(cb => {
+      cb.addEventListener('change', () => {
+        const selected = checkboxes.filter(x => x.checked);
+        if (selected.length > 2) {
+          cb.checked = false;
+          showToast('ቢበዛ 2 ትምህርቶችን ብቻ መምረጥ ይችላሉ።', true);
+        }
+        const invalid = checkboxes.filter(x => x.checked).length < 1;
+        courseGrid.classList.toggle('field-error', invalid);
+        coursesErr.classList.toggle('visible', invalid);
+      });
+    });
+
+    function toggleErr(id, errId, invalid) {
+      const el = document.getElementById(id);
+      const err = document.getElementById(errId);
+      if (el) el.classList.toggle('field-error', invalid);
+      if (err) err.classList.toggle('visible', invalid);
+      return invalid ? el : null;
+    }
+
+    ['fullName', 'phone', 'address', 'idNumber'].forEach(id => {
+      document.getElementById(id).addEventListener('input', function() {
+        if (this.value.trim()) toggleErr(id, 'err-' + id, false);
+      });
+    });
+    document.getElementById('idType').addEventListener('change', function() {
+      if (this.value) toggleErr('idType', 'err-idType', false);
+    });
+    document.getElementById('receiptNo').addEventListener('input', function() {
+      if (this.value.trim()) toggleErr('receiptNo', 'err-receiptNo', false);
+    });
+
+    document.getElementById('regForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const fullName = document.getElementById('fullName').value.trim();
+      const phone = document.getElementById('phone').value.trim();
+      const address = document.getElementById('address').value.trim();
+      const hasPhoto = document.getElementById('photo').files.length > 0;
+      const idType = document.getElementById('idType').value;
+      const idNumber = document.getElementById('idNumber').value.trim();
+      const courses = checkboxes.filter(x => x.checked).map(x => x.value);
+
+      const firstInvalid = [
+        toggleErr('fullName', 'err-fullName', !fullName),
+        toggleErr('phone', 'err-phone', !phone),
+        toggleErr('address', 'err-address', !address),
+        toggleErr('photo', 'err-photo', !hasPhoto),
+        toggleErr('idType', 'err-idType', !idType),
+        toggleErr('idNumber', 'err-idNumber', !idNumber),
+        (courses.length < 1 || courses.length > 2)
+          ? (courseGrid.classList.add('field-error'), coursesErr.classList.add('visible'), courseGrid)
+          : (courseGrid.classList.remove('field-error'), coursesErr.classList.remove('visible'), null)
+      ].find(Boolean);
+
+      if (firstInvalid) {
+        firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        showToast('⚠️ በቀይ የተመለከቱትን ሳጥኖች ያስተካክሉ።', true);
         return;
       }
 
-      if (tg.initDataUnsafe?.query_id || tg.initData) {
-        tg.sendData(JSON.stringify({ type: "training_note", message: text }));
-        status.textContent = "መረጃው ወደ ቦቱ ተልኳል።";
-      } else {
-        status.textContent = "ከቴሌግራም ሚኒ አፕ ውስጥ ሲከፈት ብቻ ወደ ቦቱ ይላካል።";
+      const payload = { type: 'training_registration', fullName, phone, address, idType, idNumber, courses, regFee: 200 };
+      document.getElementById('regReceiptContent').innerHTML = `
+        <div class="receipt-row"><span>ስም፦</span><strong>${fullName}</strong></div>
+        <div class="receipt-row"><span>ስልክ፦</span><strong>${phone}</strong></div>
+        <div class="receipt-row"><span>አድራሻ፦</span><strong>${address}</strong></div>
+        <div class="receipt-row"><span>መታወቂያ፦</span><strong>${idType} — ${idNumber}</strong></div>
+        <div class="receipt-row"><span>ትምህርቶች፦</span><strong>${courses.join('፣ ')}</strong></div>
+        <div class="receipt-row"><span>መመዝገቢያ፦</span><strong>200 ብር</strong></div>
+      `;
+      document.getElementById('regReceipt').style.display = 'block';
+      showToast('✅ ምዝገባው ተጠናቋል! ስክሪን ሹት ይያዙ።');
+
+      if (tg && tg.sendData) {
+        try { tg.sendData(JSON.stringify(payload)); } catch (_) {}
       }
-    }
+    });
+
+    document.getElementById('receiptForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const receiptNo = document.getElementById('receiptNo').value.trim();
+      const hasShot = document.getElementById('receiptShot').files.length > 0;
+
+      const firstInvalid = [
+        toggleErr('receiptNo', 'err-receiptNo', !receiptNo),
+        toggleErr('receiptShot', 'err-receiptShot', !hasShot)
+      ].find(Boolean);
+
+      if (firstInvalid) {
+        firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        showToast('⚠️ በቀይ የተመለከቱትን ያሟሉ።', true);
+        return;
+      }
+
+      const payload = { type: 'training_receipt', receiptNo };
+      document.getElementById('payReceiptContent').innerHTML = `
+        <div class="receipt-row"><span>የደረሰኝ ቁጥር፦</span><strong>${receiptNo}</strong></div>
+        <div class="receipt-row"><span>ሁኔታ፦</span><strong>ለማረጋገጫ ዝግጁ (በውስጥ ይላኩ)</strong></div>
+      `;
+      document.getElementById('payReceipt').style.display = 'block';
+      showToast('✅ ደረሰኝ ተልኳል! ስክሪን ሹት ይዘው በውስጥ ይላኩ።');
+
+      if (tg && tg.sendData) {
+        try { tg.sendData(JSON.stringify(payload)); } catch (_) {}
+      }
+    });
   </script>
 </body>
 </html>
