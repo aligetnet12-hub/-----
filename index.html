@@ -12,11 +12,11 @@
       --success: #198754;
       --danger: #dc2626;
       --danger-bg: #fef2f2;
-      --bg: #f2f5f9;
-      --card: #ffffff;
-      --border: #dce3ec;
-      --text: #1e293b;
-      --muted: #556275;
+      --bg: #121820;
+      --card: #1c2430;
+      --border: #2a3547;
+      --text: #f0f4f8;
+      --muted: #94a3b8;
     }
     * { box-sizing: border-box; }
     body {
@@ -35,29 +35,29 @@
       background: #065f46; color: #fff;
       padding: 12px 20px; border-radius: 12px;
       font-size: 14px; font-weight: bold; z-index: 9999;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.22);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.3);
       transition: transform 0.3s ease; max-width: 92%; text-align: center;
     }
     .toast-banner.show { transform: translateX(-50%) translateY(0); }
     .toast-banner.error { background: #b91c1c; }
 
     .header-card {
-      background: linear-gradient(135deg, #0f2c59, #1f6feb);
+      background: linear-gradient(135deg, #091a34, #144272);
       color: #fff; padding: 20px; border-radius: 14px;
-      margin-bottom: 14px; box-shadow: 0 4px 14px rgba(15, 44, 89, 0.18);
+      margin-bottom: 14px; border: 1px solid var(--border);
     }
-    .header-card h1 { margin: 0 0 6px; font-size: 20px; }
-    .header-card p { margin: 0; font-size: 13px; opacity: 0.92; }
+    .header-card h1 { margin: 0 0 6px; font-size: 20px; color: #fff; }
+    .header-card p { margin: 0; font-size: 13px; opacity: 0.9; }
     .stats-bar {
       display: grid; grid-template-columns: repeat(3, 1fr);
       gap: 8px; margin-top: 14px;
     }
     .stat-box {
-      background: rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.08);
       padding: 10px; border-radius: 10px; text-align: center;
     }
-    .stat-box strong { display: block; font-size: 15px; }
-    .stat-box span { font-size: 11px; opacity: 0.9; }
+    .stat-box strong { display: block; font-size: 15px; color: #fff; }
+    .stat-box span { font-size: 11px; opacity: 0.8; }
 
     .tabs {
       display: flex; gap: 6px; overflow-x: auto;
@@ -69,28 +69,24 @@
       font-size: 12.5px; font-weight: bold; cursor: pointer; white-space: nowrap;
     }
     .tab-btn.active {
-      background: var(--primary); color: #fff; border-color: var(--primary);
+      background: var(--accent); color: #fff; border-color: var(--accent);
     }
 
     .panel {
       display: none; background: var(--card);
       border: 1px solid var(--border); border-radius: 14px;
-      padding: 18px; box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+      padding: 18px;
     }
     .panel.active { display: block; }
-    h2, h3 { color: var(--primary); margin-top: 0; }
+    h2, h3 { color: #60a5fa; margin-top: 0; }
 
-    .info-block {
-      background: #f8fafc; border-left: 4px solid var(--accent);
-      padding: 12px 14px; border-radius: 8px; margin-bottom: 12px; font-size: 14px;
-    }
     .notice-box {
-      background: #fffbeb; border: 1px solid #fde68a; color: #92400e;
-      padding: 10px 12px; border-radius: 9px; font-size: 13px; margin-bottom: 14px;
+      background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.3);
+      color: #fbbf24; padding: 10px 12px; border-radius: 9px; font-size: 13px; margin-bottom: 14px;
     }
     .payment-box {
-      background: #f0f7ff; border: 1px solid #bfdbfe; border-radius: 10px;
-      padding: 12px 14px; margin-bottom: 14px; font-size: 13.5px;
+      background: rgba(30, 58, 138, 0.3); border: 1px solid rgba(59, 130, 246, 0.3);
+      border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; font-size: 13.5px;
     }
     .course-grid {
       display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 6px;
@@ -98,93 +94,97 @@
     }
     .course-grid.field-error {
       border: 2px solid var(--danger) !important;
-      background: var(--danger-bg) !important;
     }
     .course-chip {
       display: flex; align-items: center; gap: 8px;
-      background: #f8fafc; border: 1px solid var(--border);
+      background: rgba(255,255,255,0.04); border: 1px solid var(--border);
       padding: 9px 11px; border-radius: 9px; font-size: 13.5px; cursor: pointer;
+      color: var(--text);
+    }
+    .course-chip.selected {
+      background: rgba(31, 111, 235, 0.25); border-color: var(--accent); font-weight: bold;
     }
     .course-chip input { width: auto; margin: 0; }
 
     .field { margin-bottom: 14px; }
     label { display: block; font-weight: bold; margin-bottom: 5px; font-size: 14px; }
     input, select, textarea {
-      width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1;
-      border-radius: 9px; font-size: 15px; font-family: inherit; background: #fff;
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border);
+      border-radius: 9px; font-size: 15px; font-family: inherit;
+      background: rgba(0,0,0,0.25); color: #fff;
     }
-    .field-error {
-      border: 2px solid var(--danger) !important;
-      background: var(--danger-bg) !important;
+    input::placeholder { color: rgba(255,255,255,0.4); }
+    .field-error input, .field-error select {
+      border-color: var(--danger) !important;
     }
     .error-msg {
-      display: none; color: var(--danger); font-size: 12px; font-weight: bold; margin-top: 4px;
+      display: none; color: #f87171; font-size: 12px; font-weight: bold; margin-top: 4px;
     }
     .error-msg.visible { display: block; }
     .error-msg.visible::before { content: "⚠️ "; }
     .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
 
     .photo-preview {
-      display: none; margin-top: 8px; max-width: 150px; max-height: 150px;
-      border-radius: 8px; border: 1px solid #cbd5e1; object-fit: cover;
+      display: none; margin-top: 8px; max-width: 160px; max-height: 160px;
+      border-radius: 8px; border: 1px solid var(--border); object-fit: cover;
     }
 
     .btn-primary {
-      width: 100%; padding: 12px; background: var(--primary); color: #fff;
+      width: 100%; padding: 12px; background: var(--accent); color: #fff;
       border: none; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer;
     }
     .btn-secondary {
       width: 100%; padding: 11px; background: #334155; color: #fff;
-      border: none; border-radius: 10px; font-size: 14px; font-weight: bold; cursor: pointer; margin-top: 8px;
+      border: 1px solid var(--border); border-radius: 10px; font-size: 14px;
+      font-weight: bold; cursor: pointer; margin-top: 8px;
     }
     .receipt {
-      display: none; border: 2px dashed var(--success); border-radius: 12px;
-      padding: 16px; background: #f0fdf4; margin-top: 14px;
+      display: none; border: 2px dashed #10b981; border-radius: 12px;
+      padding: 16px; background: rgba(16, 185, 129, 0.08); margin-top: 14px;
     }
     .receipt-row {
       display: flex; justify-content: space-between; gap: 10px;
-      padding: 7px 0; border-bottom: 1px solid #d1fae5; font-size: 14px;
+      padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,0.08); font-size: 14px;
     }
-    ul { padding-left: 18px; margin: 6px 0 12px; }
+    ul, ol { padding-left: 18px; margin: 6px 0 12px; }
     li { margin-bottom: 6px; font-size: 14px; }
+
+    @media print {
+      body { background: #fff !important; color: #000 !important; padding: 0 !important; }
+      .tabs, .toast-banner, .btn-primary, .btn-secondary, .notice-box { display: none !important; }
+      .panel { background: #fff !important; border: none !important; box-shadow: none !important; color: #000 !important; display: block !important; }
+      h2, h3 { color: #000 !important; }
+      input, select { border: none !important; background: transparent !important; color: #000 !important; }
+      .course-chip { border-color: #ccc !important; }
+      .receipt { border-color: #000 !important; background: #fff !important; color: #000 !important; }
+    }
   </style>
 </head>
 <body>
-  <div id="toastBanner" class="toast-banner"></div>
+  <div id="toastBanner" class="toast-banner" role="status" aria-live="polite"></div>
 
   <div class="container">
-    <!-- ዳሽቦርድ -->
     <div class="header-card">
       <h1>የአምባሻው ዶክተር ኦንላይን ማሰልጠኛ</h1>
       <p>ቅድሚያ ተመዝገብ — ለሀገር ውስጥና ለውጭ ሀገር ሰልጣኞች ክፍት</p>
       <div class="stats-bar">
-        <div class="stat-box">
-          <strong>200 ብር</strong>
-          <span>መመዝገቢያ</span>
-        </div>
-        <div class="stat-box">
-          <strong>6 ኮርሶች</strong>
-          <span>ኦንላይን ትምህርት</span>
-        </div>
-        <div class="stat-box">
-          <strong>50% ቅናሽ</strong>
-          <span>1,500 ብር / ትምህርት</span>
-        </div>
+        <div class="stat-box"><strong>200 ብር</strong><span>መመዝገቢያ</span></div>
+        <div class="stat-box"><strong>6 ኮርሶች</strong><span>ኦንላይን ትምህርት</span></div>
+        <div class="stat-box"><strong>1,500 ብር</strong><span>በ1 ትምህርት</span></div>
       </div>
     </div>
 
-    <!-- የመዝለያ ታቦች -->
     <div class="tabs">
-      <button class="tab-btn active" data-tab="registerTab">📋 ተመዝገብ</button>
-      <button class="tab-btn" data-tab="coursesTab">📚 መረጃ &amp; ነፃ</button>
-      <button class="tab-btn" data-tab="receiptTab">🧾 ደረሰኝ ላክ</button>
+      <button type="button" class="tab-btn active" data-tab="registerTab">📋 ተመዝገብ</button>
+      <button type="button" class="tab-btn" data-tab="coursesTab">📚 መረጃ & ነፃ</button>
+      <button type="button" class="tab-btn" data-tab="receiptTab">🧾 ደረሰኝ ላክ</button>
     </div>
 
     <!-- 1. ምዝገባ ፎርም -->
     <div id="registerTab" class="panel active">
       <h2>📋 ቅድሚያ ተመዝገብ (መመዝገቢያ 200 ብር)</h2>
       <div class="notice-box">
-        📸 ምዝገባውን ካጠናቀቁ በኋላ <strong>ስክሪን ሹት (Screenshot)</strong> ይያዙና ወደ ቀጣይ መረጃ / ደረሰኝ ላክ ታብ ይሂዱ።
+        📸 ምዝገባውን ካጠናቀቁ በኋላ <strong>ስክሪን ሹት (Screenshot)</strong> ይያዙና ወደ ደረሰኝ ላክ ታብ ይሂዱ።
       </div>
 
       <form id="regForm" novalidate>
@@ -196,7 +196,7 @@
 
         <div class="field">
           <label for="phone">ስልክ ቁጥር *</label>
-          <input type="text" id="phone" placeholder="09... / 07... ወይም ዓለም አቀፍ ስልክ" />
+          <input type="tel" id="phone" placeholder="09... / 07... ወይም ዓለም አቀፍ ስልክ" />
           <div class="error-msg" id="err-phone">ትክክለኛ ስልክ ቁጥር ያስገቡ።</div>
         </div>
 
@@ -207,8 +207,8 @@
         </div>
 
         <div class="field">
-          <label for="photo">ፎቶ *</label>
-          <input type="file" id="photo" accept="image/*" />
+          <label for="photo">የመታወቂያ ፎቶ *</label>
+          <input type="file" id="photo" accept="image/*" capture="environment" />
           <img id="photoPreview" class="photo-preview" alt="ፎቶ ቅድመ-ዕይታ" />
           <div class="error-msg" id="err-photo">ፎቶ ያስገቡ።</div>
         </div>
@@ -230,7 +230,7 @@
         </div>
 
         <div class="field">
-          <label>የመረጡት የትምህርት አይነት (1 ወይም 2 ይምረጡ) *</label>
+          <label>የመረጡት የትምህርት አይነት (አንድ ወይም ሁሉንም መምረጥ ይችላሉ) *</label>
           <div class="course-grid" id="courseChoices">
             <label class="course-chip"><input type="checkbox" value="አምባሻ" /> አምባሻ</label>
             <label class="course-chip"><input type="checkbox" value="ዳቦ" /> ዳቦ</label>
@@ -239,17 +239,18 @@
             <label class="course-chip"><input type="checkbox" value="ቆቀር" /> ቆቀር</label>
             <label class="course-chip"><input type="checkbox" value="ቦንቦሊኖ" /> ቦንቦሊኖ</label>
           </div>
-          <div class="hint">አንድ ከሆነ አንድ፣ ሁለት ከሆነ ሁለት ትምህርት መምረጥ ይችላሉ።</div>
-          <div class="error-msg" id="err-courses">1 ወይም 2 ትምህርቶችን ብቻ ይምረጡ።</div>
+          <div class="hint" id="courseFeeHint">የተመረጠ ክፍያ ግምት፡ 0 ብር (መመዝገቢያ 200 ብር የተለየ ነው)</div>
+          <div class="error-msg" id="err-courses">ቢያንስ 1 ትምህርት ይምረጡ።</div>
         </div>
 
         <button type="submit" class="btn-primary">ምዝገባ አጠናቅቅ</button>
       </form>
 
       <div id="regReceipt" class="receipt">
-        <h3 style="color: var(--success); text-align:center;">✅ የምዝገባ ማረጋገጫ (ስክሪን ሹት ይያዙ)</h3>
+        <h3 style="color: #6ee7b7; text-align:center;">✅ የምዝገባ ማረጋገጫ</h3>
         <div id="regReceiptContent"></div>
         <button type="button" class="btn-secondary" onclick="switchTab('receiptTab')">🧾 ወደ ደረሰኝ ላክ ይሂዱ</button>
+        <button type="button" class="btn-secondary" onclick="shareToTelegram(lastRegText)">📤 ወደ ቴሌግራም ላክ (Save Message)</button>
       </div>
     </div>
 
@@ -257,12 +258,7 @@
     <div id="coursesTab" class="panel">
       <h2>📚 የምንሰጣቸው የኦንላይን ትምህርቶች</h2>
       <ol>
-        <li>አምባሻ</li>
-        <li>ዳቦ</li>
-        <li>እንጀራ</li>
-        <li>ድፎ</li>
-        <li>ቆቀር</li>
-        <li>ቦንቦሊኖ</li>
+        <li>አምባሻ</li><li>ዳቦ</li><li>እንጀራ</li><li>ድፎ</li><li>ቆቀር</li><li>ቦንቦሊኖ</li>
       </ol>
 
       <h3>🎁 ከዚህ በኋላ በነፃ የሚሰጡ</h3>
@@ -285,7 +281,7 @@
     <div id="receiptTab" class="panel">
       <h2>🧾 ደረሰኝ ላክ</h2>
       <div class="notice-box">
-        የደረሰኝ ቁጥር እና ስክሪን ሹት አስገብተው <strong>Submit</strong> ያድርጉ፣ ከዚያ ስክሪን ሹት ይዘው በውስጥ ይላኩ።
+        የደረሰኝ ቁጥር እና ስክሪን ሹት አስገብተው <strong>Submit</strong> ያድርጉ።
       </div>
 
       <form id="receiptForm" novalidate>
@@ -297,7 +293,7 @@
 
         <div class="field">
           <label for="receiptShot">የስክሪን ሹት ፎቶ *</label>
-          <input type="file" id="receiptShot" accept="image/*" />
+          <input type="file" id="receiptShot" accept="image/*" capture="environment" />
           <img id="receiptPreview" class="photo-preview" alt="ደረሰኝ ቅድመ-ዕይታ" />
           <div class="error-msg" id="err-receiptShot">የክፍያ ስክሪን ሹት ያስገቡ።</div>
         </div>
@@ -306,9 +302,10 @@
       </form>
 
       <div id="payReceipt" class="receipt">
-        <h3 style="color: var(--success); text-align:center;">✅ ደረሰኝ ተዘጋጅቷል</h3>
+        <h3 style="color: #6ee7b7; text-align:center;">✅ ደረሰኝ ተዘጋጅቷል</h3>
         <div id="payReceiptContent"></div>
         <button type="button" class="btn-secondary" onclick="window.print()">🖨️ አትም / PDF አስቀምጥ</button>
+        <button type="button" class="btn-secondary" onclick="shareToTelegram(lastPayText)">📤 ወደ ቴሌግራም ላክ (Save Message)</button>
       </div>
     </div>
   </div>
@@ -317,11 +314,25 @@
     const tg = window.Telegram && window.Telegram.WebApp;
     if (tg) { tg.ready(); tg.expand(); }
 
+    let lastRegText = "";
+    let lastPayText = "";
+    const objectUrls = {};
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '"')
+        .replace(/'/g, ''');
+    }
+
     function showToast(msg, isError = false) {
       const el = document.getElementById('toastBanner');
       el.textContent = msg;
       el.className = 'toast-banner show' + (isError ? ' error' : '');
-      setTimeout(() => el.classList.remove('show'), 3200);
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove('show'), 3200);
     }
 
     function switchTab(tabId) {
@@ -337,11 +348,18 @@
       const input = document.getElementById(inputId);
       input.addEventListener('change', function() {
         const img = document.getElementById(imgId);
+        if (objectUrls[inputId]) {
+          URL.revokeObjectURL(objectUrls[inputId]);
+          delete objectUrls[inputId];
+        }
         if (this.files && this.files[0]) {
-          img.src = URL.createObjectURL(this.files[0]);
+          const url = URL.createObjectURL(this.files[0]);
+          objectUrls[inputId] = url;
+          img.src = url;
           img.style.display = 'block';
           toggleErr(inputId, 'err-' + inputId, false);
         } else {
+          img.removeAttribute('src');
           img.style.display = 'none';
         }
       });
@@ -352,17 +370,23 @@
     const checkboxes = Array.from(document.querySelectorAll('#courseChoices input[type="checkbox"]'));
     const courseGrid = document.getElementById('courseChoices');
     const coursesErr = document.getElementById('err-courses');
+    const courseFeeHint = document.getElementById('courseFeeHint');
+
+    function updateCourseUi() {
+      const selected = checkboxes.filter(x => x.checked);
+      checkboxes.forEach(cb => {
+        cb.closest('.course-chip').classList.toggle('selected', cb.checked);
+      });
+      const fee = selected.length * 1500;
+      courseFeeHint.textContent = `የተመረጠ ክፍያ ግምት፡ ${fee.toLocaleString()} ብር (መመዝገቢያ 200 ብር የተለየ ነው)`;
+      const invalid = selected.length < 1;
+      courseGrid.classList.toggle('field-error', invalid);
+      coursesErr.classList.toggle('visible', invalid);
+    }
 
     checkboxes.forEach(cb => {
       cb.addEventListener('change', () => {
-        const selected = checkboxes.filter(x => x.checked);
-        if (selected.length > 2) {
-          cb.checked = false;
-          showToast('ቢበዛ 2 ትምህርቶችን ብቻ መምረጥ ይችላሉ።', true);
-        }
-        const invalid = checkboxes.filter(x => x.checked).length < 1;
-        courseGrid.classList.toggle('field-error', invalid);
-        coursesErr.classList.toggle('visible', invalid);
+        updateCourseUi();
       });
     });
 
@@ -386,6 +410,13 @@
       if (this.value.trim()) toggleErr('receiptNo', 'err-receiptNo', false);
     });
 
+    function shareToTelegram(textToSend) {
+      if (!textToSend) return;
+      const shareUrl = "https://t.me/share/url?url=" + encodeURIComponent("https://t.me") + "&text=" + encodeURIComponent(textToSend);
+      window.open(shareUrl, "_blank");
+      showToast('📤 የቴሌግራም መላክያ ተከፍቷል፣ Saved Messages ይምረጡ።');
+    }
+
     document.getElementById('regForm').addEventListener('submit', function(e) {
       e.preventDefault();
       const fullName = document.getElementById('fullName').value.trim();
@@ -403,7 +434,7 @@
         toggleErr('photo', 'err-photo', !hasPhoto),
         toggleErr('idType', 'err-idType', !idType),
         toggleErr('idNumber', 'err-idNumber', !idNumber),
-        (courses.length < 1 || courses.length > 2)
+        (courses.length < 1)
           ? (courseGrid.classList.add('field-error'), coursesErr.classList.add('visible'), courseGrid)
           : (courseGrid.classList.remove('field-error'), coursesErr.classList.remove('visible'), null)
       ].find(Boolean);
@@ -414,21 +445,29 @@
         return;
       }
 
-      const payload = { type: 'training_registration', fullName, phone, address, idType, idNumber, courses, regFee: 200 };
-      document.getElementById('regReceiptContent').innerHTML = `
-        <div class="receipt-row"><span>ስም፦</span><strong>${fullName}</strong></div>
-        <div class="receipt-row"><span>ስልክ፦</span><strong>${phone}</strong></div>
-        <div class="receipt-row"><span>አድራሻ፦</span><strong>${address}</strong></div>
-        <div class="receipt-row"><span>መታወቂያ፦</span><strong>${idType} — ${idNumber}</strong></div>
-        <div class="receipt-row"><span>ትምህርቶች፦</span><strong>${courses.join('፣ ')}</strong></div>
-        <div class="receipt-row"><span>መመዝገቢያ፦</span><strong>200 ብር</strong></div>
-      `;
-      document.getElementById('regReceipt').style.display = 'block';
-      showToast('✅ ምዝገባው ተጠናቋል! ስክሪን ሹት ይያዙ።');
+      const courseFee = courses.length * 1500;
+      
+      lastRegText = `የምዝገባ ማረጋገጫ\n` +
+                    `ስም፦ ${fullName}\n` +
+                    `ስልክ፦ ${phone}\n` +
+                    `አድራሻ፦ ${address}\n` +
+                    `መታወቂያ፦ ${idType} - ${idNumber}\n` +
+                    `ትምህርቶች፦ ${courses.join('፣ ')}\n` +
+                    `የኮርስ ክፍያ ግምት፦ ${courseFee} ብር`;
 
-      if (tg && tg.sendData) {
-        try { tg.sendData(JSON.stringify(payload)); } catch (_) {}
-      }
+      document.getElementById('regReceiptContent').innerHTML = `
+        <div class="receipt-row"><span>ስም፦</span><strong>${escapeHtml(fullName)}</strong></div>
+        <div class="receipt-row"><span>ስልክ፦</span><strong>${escapeHtml(phone)}</strong></div>
+        <div class="receipt-row"><span>አድራሻ፦</span><strong>${escapeHtml(address)}</strong></div>
+        <div class="receipt-row"><span>መታወቂያ፦</span><strong>${escapeHtml(idType)} — ${escapeHtml(idNumber)}</strong></div>
+        <div class="receipt-row"><span>ትምህርቶች፦</span><strong>${escapeHtml(courses.join('፣ '))}</strong></div>
+        <div class="receipt-row"><span>መመዝገቢያ፦</span><strong>200 ብር</strong></div>
+        <div class="receipt-row"><span>የትምህርት ክፍያ ግምት፦</span><strong>${courseFee.toLocaleString()} ብር</strong></div>
+      `;
+      const receiptEl = document.getElementById('regReceipt');
+      receiptEl.style.display = 'block';
+      receiptEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      showToast('✅ ምዝገባው ተጠናቅቋል!');
     });
 
     document.getElementById('receiptForm').addEventListener('submit', function(e) {
@@ -447,17 +486,16 @@
         return;
       }
 
-      const payload = { type: 'training_receipt', receiptNo };
+      lastPayText = `የክፍያ ደረሰኝ ማረጋገጫ\nየደረሰኝ ቁጥር፦ ${receiptNo}`;
+      
       document.getElementById('payReceiptContent').innerHTML = `
-        <div class="receipt-row"><span>የደረሰኝ ቁጥር፦</span><strong>${receiptNo}</strong></div>
+        <div class="receipt-row"><span>የደረሰኝ ቁጥር፦</span><strong>${escapeHtml(receiptNo)}</strong></div>
         <div class="receipt-row"><span>ሁኔታ፦</span><strong>ለማረጋገጫ ዝግጁ (በውስጥ ይላኩ)</strong></div>
       `;
-      document.getElementById('payReceipt').style.display = 'block';
-      showToast('✅ ደረሰኝ ተልኳል! ስክሪን ሹት ይዘው በውስጥ ይላኩ።');
-
-      if (tg && tg.sendData) {
-        try { tg.sendData(JSON.stringify(payload)); } catch (_) {}
-      }
+      const payEl = document.getElementById('payReceipt');
+      payEl.style.display = 'block';
+      payEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      showToast('✅ ደረሰኝ ተዘጋጅቷል!');
     });
   </script>
 </body>
