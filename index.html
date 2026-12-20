@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>የአምባሻው ዶክተር ኦንላይን ማሰልጠኛ</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --primary: #0b4db8; --accent: #1d6fe8; --success: #059669;
+      --danger: #dc2626; --bg: #eef4fc; --card: #ffffff;
+      --border: #d5e2f2; --text: #0f172a; --muted: #64748b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 14px 14px 85px;
+      font-family: "Noto Sans Ethiopic", Arial, sans-serif;
+      background: linear-gradient(180deg, #e8f1fd 0%, #f4f7fb 100%);
+      color: var(--text); line-height: 1.6; min-height: 100vh;
+    }
+    .container { max-width: 720px; margin: 0 auto; }
+    .toast-banner {
+      position: fixed; top: 14px; left: 50%;
+      transform: translateX(-50%) translateY(-140%);
+      background: #065f46; color: #fff; padding: 12px 20px; border-radius: 12px;
+      font-size: 14px; font-weight: bold; z-index: 9999; transition: transform 0.3s ease;
+      max-width: 92%; text-align: center;
+    }
+    .toast-banner.show { transform: translateX(-50%) translateY(0); }
+    .toast-banner.error { background: #b91c1c; }
+    .header-card {
+      background: linear-gradient(135deg, #06388a 0%, #1665e3 100%);
+      color: #fff; padding: 22px 20px; border-radius: 18px; margin-bottom: 14px;
+    }
+    .header-card h1 { margin: 0 0 6px; font-size: 20px; }
+    .header-card p { margin: 0; font-size: 13px; opacity: 0.92; }
+    .stats-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
+    .stat-box { background: rgba(255,255,255,0.14); padding: 10px 8px; border-radius: 12px; text-align: center; }
+    .stat-box strong { display: block; font-size: 15px; }
+    .stat-box span { font-size: 11px; opacity: 0.9; }
+    .tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px; }
+    .tab-btn {
+      border: 1px solid var(--border); background: #fff; color: var(--text);
+      padding: 10px 14px; border-radius: 12px; font-size: 13px; font-weight: bold; cursor: pointer; white-space: nowrap;
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .panel { display: none; background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 20px; }
+    .panel.active { display: block; }
+    h2, h3 { color: var(--primary); margin-top: 0; }
+    .notice-box { background: #fef9c3; border: 1px solid #fde047; color: #854d0e; padding: 11px 13px; border-radius: 10px; font-size: 13px; margin-bottom: 16px; }
+    .payment-box { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; border-radius: 12px; padding: 14px; margin-bottom: 14px; font-size: 13.5px; }
+    .course-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 6px; padding: 6px; border-radius: 10px; border: 1px solid transparent; }
+    .course-grid.field-error { border: 2px solid var(--danger) !important; background: #fef2f2; }
+    .course-chip { display: flex; align-items: center; gap: 8px; background: #f8fafc; border: 1px solid var(--border); padding: 10px 12px; border-radius: 10px; font-size: 13.5px; cursor: pointer; }
+    .course-chip.selected { background: #dbeafe; border-color: var(--accent); color: #1e40af; font-weight: bold; }
+    .field { margin-bottom: 14px; }
+    label { display: block; font-weight: bold; margin-bottom: 6px; font-size: 14px; }
+    input, select { width: 100%; padding: 11px 13px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 15px; background: #f8fafc; }
+    .field-error input, .field-error select, input.field-error, select.field-error { border-color: var(--danger) !important; background: #fef2f2; }
+    .error-msg { display: none; color: var(--danger); font-size: 12.5px; font-weight: bold; margin-top: 5px; }
+    .error-msg.visible { display: block; }
+    .error-msg.visible::before { content: "⚠️ "; }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 5px; }
+    .photo-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+    .btn-pick { padding: 10px; background: #eff6ff; color: var(--primary); border: 1px dashed var(--accent); border-radius: 10px; font-size: 13px; font-weight: bold; cursor: pointer; text-align: center; }
+    .photo-preview { display: none; margin-top: 8px; max-width: 180px; max-height: 180px; border-radius: 10px; border: 2px solid var(--border); object-fit: cover; }
+    .btn-primary { width: 100%; padding: 13px; background: linear-gradient(135deg, #0b4db8, #1d6fe8); color: #fff; border: none; border-radius: 12px; font-size: 16px; font-weight: bold; cursor: pointer; }
+    .btn-success { width: 100%; padding: 12px; background: linear-gradient(135deg, #059669, #10b981); color: #fff; border: none; border-radius: 10px; font-size: 14.5px; font-weight: bold; cursor: pointer; margin-top: 8px; }
+    .btn-secondary { width: 100%; padding: 11px; background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 14px; font-weight: bold; cursor: pointer; margin-top: 8px; }
+    .btn-reject { padding: 8px 12px; background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; border-radius: 8px; font-size: 13px; font-weight: bold; cursor: pointer; }
+    .receipt { display: none; border: 2px dashed #10b981; border-radius: 14px; padding: 16px; background: #ecfdf5; margin-top: 16px; color: #064e3b; }
+    .receipt-row { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid rgba(6,78,59,0.12); font-size: 14px; }
+    .status-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 14px; font-size: 13.5px; margin-bottom: 12px; }
+  </style>
+</head>
+<body>
+  <div id="toastBanner" class="toast-banner" role="status" aria-live="polite"></div>
+
+  <div class="container">
+    <div class="header-card">
+      <h1>የአምባሻው ዶክተር ኦንላይን ማሰልጠኛ</h1>
+      <p>ቅድሚያ ተመዝገብ — ለሀገር ውስጥና ለውጭ ሀገር ሰልጣኞች ክፍት</p>
+      <div class="stats-bar">
+        <div class="stat-box"><strong>200 ብር</strong><span>መመዝገቢያ</span></div>
+        <div class="stat-box"><strong>6 ኮርሶች</strong><span>ኦንላይን ትምህርት</span></div>
+        <div class="stat-box"><strong>1,500 ብር</strong><span>በ1 ትምህርት</span></div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button type="button" class="tab-btn active" data-tab="registerTab">📋 ተመዝገብ</button>
+      <button type="button" class="tab-btn" data-tab="coursesTab">📚 መረጃ & ነፃ</button>
+      <button type="button" class="tab-btn" data-tab="receiptTab">🧾 ደረሰኝ ላክ</button>
+      <button type="button" class="tab-btn" data-tab="adminTab">🔐 አድሚን (OTP)</button>
+    </div>
+
+    <!-- 1. ምዝገባ -->
+    <div id="registerTab" class="panel active">
+      <h2>📋 ቅድሚያ ተመዝገብ (መመዝገቢያ 200 ብር)</h2>
+      <div class="notice-box">
+        📩 ምዝገባዎ በቀጥታ ለአድሚን በኢሜል ይላካል፤ ከተረጋገጠ በኋላ በቴሌግራም መልዕክት ይደርስዎታል።
+      </div>
+      <form id="regForm" novalidate>
+        <div class="field">
+          <label for="fullName">ስም እስከ አያት *</label>
+          <input type="text" id="fullName" placeholder="ሙሉ ስምዎን እስከ አያት ያስገቡ" />
+          <div class="error-msg" id="err-fullName">ስም እስከ አያት ያስገቡ።</div>
+        </div>
+        <div class="field">
+          <label for="phone">ስልክ ቁጥር *</label>
+          <input type="tel" id="phone" placeholder="09... / 07... ወይም ዓለም አቀፍ ስልክ" />
+          <div class="error-msg" id="err-phone">ትክክለኛ ስልክ ቁጥር ያስገቡ።</div>
+        </div>
+        <div class="field">
+          <label for="studentTgId">የቴሌግራም ID (ማረጋገጫ ለመቀበል)</label>
+          <input type="text" id="studentTgId" placeholder="በሚኒ አፕ ከሆነ በራሱ ይሞላል (ወይም numeric ID)" />
+          <div class="hint">በቴሌግራም ማረጋገጫ እንዲደርስዎ በቅድሚያ ቦቱን /start ማለት አለብዎት።</div>
+        </div>
+        <div class="field">
+          <label for="address">አድራሻ *</label>
+          <input type="text" id="address" placeholder="ከተማ / ክልል / ሀገር" />
+          <div class="error-msg" id="err-address">አድራሻ ያስገቡ።</div>
+        </div>
+        <div class="field" id="wrap-photo">
+          <label>የመታወቂያ ፎቶ *</label>
+          <div class="photo-actions">
+            <button type="button" class="btn-pick" onclick="document.getElementById('photoCam').click()">📷 በካሜራ አንሳ</button>
+            <button type="button" class="btn-pick" onclick="document.getElementById('photoGal').click()">🖼️ ከጋላሪ ምረጥ</button>
+          </div>
+          <input type="file" id="photoCam" accept="image/*" capture="environment" style="display:none;" />
+          <input type="file" id="photoGal" accept="image/*" style="display:none;" />
+          <img id="photoPreview" class="photo-preview" alt="ፎቶ ቅድመ-ዕይታ" />
+          <div class="error-msg" id="err-photo">እባክዎ የመታወቂያ ፎቶ ያስገቡ።</div>
+        </div>
+        <div class="field">
+          <label for="idType">መታወቂያ *</label>
+          <select id="idType">
+            <option value="">-- ይምረጡ --</option>
+            <option value="ፋይዳ (ሀገር ውስጥ)">ፋይዳ (ሀገር ውስጥ)</option>
+            <option value="ፓስፖርት (ውጭ ሀገር)">ፓስፖርት (ውጭ ሀገር)</option>
+          </select>
+          <div class="error-msg" id="err-idType">የመታወቂያ አይነት ይምረጡ።</div>
+        </div>
+        <div class="field">
+          <label for="idNumber">የመታወቂያ ቁጥር *</label>
+          <input type="text" id="idNumber" placeholder="የፋይዳ ወይም የፓስፖርት ቁጥር" />
+          <div class="error-msg" id="err-idNumber">የመታወቂያ ቁጥር ያስገቡ።</div>
+        </div>
+        <div class="field">
+          <label>የመረጡት የትምህርት አይነት *</label>
+          <div class="course-grid" id="courseChoices">
+            <label class="course-chip"><input type="checkbox" value="አምባሻ" /> አምባሻ</label>
+            <label class="course-chip"><input type="checkbox" value="ዳቦ" /> ዳቦ</label>
+            <label class="course-chip"><input type="checkbox" value="እንጀራ" /> እንጀራ</label>
+            <label class="course-chip"><input type="checkbox" value="ድፎ" /> ድፎ</label>
+            <label class="course-chip"><input type="checkbox" value="ቆቀር" /> ቆቀር</label>
+            <label class="course-chip"><input type="checkbox" value="ቦንቦሊኖ" /> ቦንቦሊኖ</label>
+          </div>
+          <div class="hint" id="courseFeeHint">የተመረጠ ክፍያ ግምት፡ 0 ብር (መመዝገቢያ 200 ብር የተለየ ነው)</div>
+          <div class="error-msg" id="err-courses">ቢያንስ 1 ትምህርት ይምረጡ።</div>
+        </div>
+        <button type="submit" class="btn-primary">ምዝገባ አጠናቅቅና ላክ</button>
+      </form>
+
+      <div id="regReceipt" class="receipt">
+        <h3 style="color:#059669; text-align:center;">✅ የምዝገባ ማረጋገጫ</h3>
+        <div id="regReceiptContent"></div>
+        <button type="button" class="btn-success" onclick="downloadReceiptCard('reg')">📥 እንደ ፎቶ አውርድ</button>
+        <button type="button" class="btn-secondary" onclick="registerNew()">🔄 አዲስ ሰው ይመዝግቡ</button>
+      </div>
+    </div>
+
+    <!-- 2. መረጃ -->
+    <div id="coursesTab" class="panel">
+      <h2>📚 የምንሰጣቸው የኦንላይን ትምህርቶች</h2>
+      <ol><li>አምባሻ</li><li>ዳቦ</li><li>እንጀራ</li><li>ድፎ</li><li>ቆቀር</li><li>ቦንቦሊኖ</li></ol>
+      <div class="payment-box">
+        <strong>ቴሌብር፦</strong> <code>0912940914</code><br/>
+        <strong>CBE፦</strong> <code>1000546202899</code> (Ali Getnet)<br/>
+        <strong>ስልክ፦</strong> <code>0919614701</code>
+      </div>
+    </div>
+
+    <!-- 3. ደረሰኝ ላክ -->
+    <div id="receiptTab" class="panel">
+      <h2>🧾 ደረሰኝ ላክ</h2>
+      <form id="receiptForm" novalidate>
+        <div class="field">
+          <label for="receiptNo">የደረሰኝ ቁጥር *</label>
+          <input type="text" id="receiptNo" placeholder="የቴሌብር ወይም የCBE Transaction ቁጥር" />
+          <div class="error-msg" id="err-receiptNo">የደረሰኝ ቁጥር ያስገቡ።</div>
+        </div>
+        <div class="field">
+          <label for="payTgId">የቴሌግራም ID (ማረጋገጫ ለመቀበል)</label>
+          <input type="text" id="payTgId" placeholder="በሚኒ አፕ ከሆነ በራሱ ይሞላል" />
+        </div>
+        <div class="field" id="wrap-receiptShot">
+          <label>የስክሪን ሹት ፎቶ *</label>
+          <div class="photo-actions">
+            <button type="button" class="btn-pick" onclick="document.getElementById('receiptCam').click()">📷 በካሜራ አንሳ</button>
+            <button type="button" class="btn-pick" onclick="document.getElementById('receiptGal').click()">🖼️ ከጋላሪ ምረጥ</button>
+          </div>
+          <input type="file" id="receiptCam" accept="image/*" capture="environment" style="display:none;" />
+          <input type="file" id="receiptGal" accept="image/*" style="display:none;" />
+          <img id="receiptPreview" class="photo-preview" alt="ደረሰኝ ቅድመ-ዕይታ" />
+          <div class="error-msg" id="err-receiptShot">የክፍያ ስክሪን ሹት ያስገቡ።</div>
+        </div>
+        <button type="submit" class="btn-primary">Submit ደረሰኝ</button>
+      </form>
+
+      <div id="payReceipt" class="receipt">
+        <h3 style="color:#059669; text-align:center;">✅ ደረሰኝ ተዘጋጅቷል</h3>
+        <div id="payReceiptContent"></div>
+        <button type="button" class="btn-success" onclick="downloadReceiptCard('pay')">📥 እንደ ፎቶ አውርድ</button>
+        <button type="button" class="btn-secondary" onclick="paymentNew()">🔄 ሌላ ደረሰኝ ያስገቡ</button>
+      </div>
+    </div>
+
+    <!-- 4. አድሚን (Email OTP + Relay Config) -->
+    <div id="adminTab" class="panel">
+      <h2>🔐 የአድሚን መግቢያ (በኢሜል OTP)</h2>
+      <div class="notice-box">
+        ይህ ሲስተም <strong>ዳታቤዝ የለውም</strong>። ሁሉም Approve/Reject በኢሜል 1-Click ሊንክ ይዘጋል፤ ሲጸድቅ ለተማሪው በቴሌግራም ይላካል።
+      </div>
+
+      <div class="field">
+        <label for="apiUrlInput">Google Apps Script Web App URL</label>
+        <input type="url" id="apiUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
+        <button type="button" class="btn-secondary" onclick="saveApiUrl()">💾 URL አስቀምጥ</button>
+      </div>
+
+      <div id="otpLoginBox">
+        <button type="button" class="btn-primary" onclick="requestOtp()">📧 የአድሚን ቁልፍ (OTP) ወደ ኢሜል ላክ</button>
+        <div class="field" style="margin-top:14px;">
+          <label for="otpInput">በኢሜል የመጣ 6 አሃዝ ቁልፍ</label>
+          <input type="text" id="otpInput" inputmode="numeric" placeholder="6 አሃዝ OTP" />
+        </div>
+        <button type="button" class="btn-success" onclick="verifyOtp()">🔓 አረጋግጥና ክፈት</button>
+      </div>
+
+      <div id="otpUnlockedBox" style="display:none;">
+        <div class="status-box">
+          <strong style="color:#059669;">✅ በOTP ተረጋግጠዋል</strong><br/>
+          አዲስ ምዝገባ ወይም ደረሰኝ ሲላክ ወደ ኢሜልዎ ይገባል፤ በኢሜል ውስጥ ያለውን <strong>Approve</strong> ሲጫኑ ለተማሪው በቴሌግራም ይላካል።
+        </div>
+        <button type="button" class="btn-reject" onclick="lockOtp()">🔒 ውጣ</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_KEY = "ambashaw_relay_url_v1";
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      const uid = tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id;
+      if (uid) {
+        document.getElementById("studentTgId").value = String(uid);
+        document.getElementById("payTgId").value = String(uid);
+      }
+    }
+
+    let lastRegData = null, lastPayData = null;
+    let idPhotoDataUrl = null, receiptPhotoDataUrl = null;
+    let savedRegPhotoForReceipt = null, savedPayPhotoForReceipt = null;
+    let pendingOtpToken = "";
+
+    document.getElementById("apiUrlInput").value = localStorage.getItem(API_KEY) || "";
+
+    function getApiUrl() {
+      return (document.getElementById("apiUrlInput").value || localStorage.getItem(API_KEY) || "").trim();
+    }
+    function saveApiUrl() {
+      localStorage.setItem(API_KEY, document.getElementById("apiUrlInput").value.trim());
+      showToast("✅ Web App URL ተቀምጧል");
+    }
+    function escapeHtml(s) {
+      return String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    }
+    function showToast(msg, isError = false) {
+      const el = document.getElementById("toastBanner");
+      el.textContent = msg;
+      el.className = "toast-banner show" + (isError ? " error" : "");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 3400);
+    }
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    function compressDataUrl(dataUrl, maxDim, quality, cb) {
+      const img = new Image();
+      img.onload = function() {
+        let w = img.width, h = img.height;
+        if (w > h && w > maxDim) { h = Math.round(h * maxDim / w); w = maxDim; }
+        else if (h > maxDim) { w = Math.round(w * maxDim / h); h = maxDim; }
+        const canvas = document.createElement("canvas");
+        canvas.width = w; canvas.height = h;
+        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+        cb(canvas.toDataURL("image/jpeg", quality));
+      };
+      img.onerror = function() { cb(dataUrl); };
+      img.src = dataUrl;
+    }
+
+    function bindPhotoInputs(camId, galId, imgId, errId, onLoad) {
+      [camId, galId].forEach(id => {
+        document.getElementById(id).addEventListener("change", function() {
+          const img = document.getElementById(imgId);
+          if (this.files && this.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+              compressDataUrl(e.target.result, 600, 0.7, function(compressed) {
+                img.src = compressed; img.style.display = "block";
+                onLoad(compressed);
+                document.getElementById(errId).classList.remove("visible");
+                showToast("✅ ፎቶ ተያይዟል!");
+              });
+            };
+            reader.readAsDataURL(this.files[0]);
+          }
+        });
+      });
+    }
+    bindPhotoInputs("photoCam", "photoGal", "photoPreview", "err-photo", d => idPhotoDataUrl = d);
+    bindPhotoInputs("receiptCam", "receiptGal", "receiptPreview", "err-receiptShot", d => receiptPhotoDataUrl = d);
+
+    const checkboxes = Array.from(document.querySelectorAll('#courseChoices input[type="checkbox"]'));
+    function updateCourseUi() {
+      const selected = checkboxes.filter(x => x.checked);
+      checkboxes.forEach(cb => cb.closest(".course-chip").classList.toggle("selected", cb.checked));
+      document.getElementById("courseFeeHint").textContent =
+        `የተመረጠ ክፍያ ግምት፡ ${(selected.length * 1500).toLocaleString()} ብር (መመዝገቢያ 200 ብር የተለየ ነው)`;
+      if (selected.length > 0) {
+        document.getElementById("courseChoices").classList.remove("field-error");
+        document.getElementById("err-courses").classList.remove("visible");
+      }
+    }
+    checkboxes.forEach(cb => cb.addEventListener("change", updateCourseUi));
+
+    function toggleErr(id, errId, invalid) {
+      const el = document.getElementById(id), err = document.getElementById(errId);
+      if (el) el.classList.toggle("field-error", invalid);
+      if (err) err.classList.toggle("visible", invalid);
+      return invalid ? el : null;
+    }
+
+    async function sendRelay(item) {
+      const url = getApiUrl();
+      if (!url) return { ok: false, error: "በአድሚን ታብ ውስጥ Apps Script URL ያስገቡ።" };
+      const res = await fetch(url, {
+        method: "POST",
+        body: JSON.stringify({ action: "submit_review", item })
+      });
+      return res.json();
+    }
+
+    function downloadReceiptCard(type) {
+      const data = type === "reg" ? lastRegData : lastPayData;
+      if (!data) return showToast("⚠️ መጀመሪያ ፎርሙን ይሙሉ።", true);
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d");
+      canvas.width = 720; canvas.height = type === "reg" ? 960 : 780;
+      ctx.fillStyle = "#eef4fc"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(30, 30, canvas.width - 60, canvas.height - 60);
+      const grad = ctx.createLinearGradient(30, 30, canvas.width - 30, 150);
+      grad.addColorStop(0, "#06388a"); grad.addColorStop(1, "#1665e3");
+      ctx.fillStyle = grad; ctx.fillRect(30, 30, canvas.width - 60, 120);
+      ctx.fillStyle = "#fff"; ctx.font = "bold 28px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("የአምባሻው ዶክተር ኦንላይን ማሰልጠኛ", canvas.width / 2, 85);
+      ctx.font = "18px sans-serif";
+      ctx.fillText(type === "reg" ? "✅ የምዝገባ ማረጋገጫ" : "✅ የክፍያ ደረሰኝ", canvas.width / 2, 122);
+      ctx.textAlign = "left"; let y = 190;
+      const lines = type === "reg"
+        ? [["ስም፦", data.fullName], ["ስልክ፦", data.phone], ["TG ID፦", data.studentTgId || "-"], ["ኮርሶች፦", data.courses.join("፣ ")]]
+        : [["ደረሰኝ፦", data.receiptNo], ["TG ID፦", data.studentTgId || "-"]];
+      lines.forEach(([l, v]) => {
+        ctx.fillStyle = "#475569"; ctx.font = "bold 20px sans-serif"; ctx.fillText(l, 65, y);
+        ctx.fillStyle = "#0f172a"; ctx.font = "20px sans-serif"; ctx.fillText(String(v).slice(0, 36), 230, y);
+        y += 48;
+      });
+      const finish = () => {
+        const a = document.createElement("a");
+        a.download = type === "reg" ? "registration-receipt.png" : "payment-receipt.png";
+        a.href = canvas.toDataURL("image/png");
+        a.click();
+        showToast("✅ ደረሰኙ በፎቶ ወርዷል!");
+      };
+      const imgData = type === "reg" ? savedRegPhotoForReceipt : savedPayPhotoForReceipt;
+      if (imgData) {
+        const img = new Image();
+        img.onload = () => { ctx.drawImage(img, 65, y + 10, 320, 200); finish(); };
+        img.onerror = finish; img.src = imgData;
+      } else finish();
+    }
+
+    function registerNew() {
+      document.getElementById("regForm").reset();
+      document.getElementById("photoPreview").style.display = "none";
+      idPhotoDataUrl = null;
+      checkboxes.forEach(cb => cb.checked = false);
+      updateCourseUi();
+      document.getElementById("regReceipt").style.display = "none";
+    }
+    function paymentNew() {
+      document.getElementById("receiptForm").reset();
+      document.getElementById("receiptPreview").style.display = "none";
+      receiptPhotoDataUrl = null;
+      document.getElementById("payReceipt").style.display = "none";
+    }
+
+    document.getElementById("regForm").addEventListener("submit", async function(e) {
+      e.preventDefault();
+      const fullName = document.getElementById("fullName").value.trim();
+      const phone = document.getElementById("phone").value.trim();
+      const studentTgId = document.getElementById("studentTgId").value.trim();
+      const address = document.getElementById("address").value.trim();
+      const idType = document.getElementById("idType").value;
+      const idNumber = document.getElementById("idNumber").value.trim();
+      const courses = checkboxes.filter(x => x.checked).map(x => x.value);
+
+      const invalid = [
+        toggleErr("fullName", "err-fullName", !fullName),
+        toggleErr("phone", "err-phone", !phone),
+        toggleErr("address", "err-address", !address),
+        toggleErr("wrap-photo", "err-photo", !idPhotoDataUrl),
+        toggleErr("idType", "err-idType", !idType),
+        toggleErr("idNumber", "err-idNumber", !idNumber),
+        !courses.length ? (document.getElementById("courseChoices").classList.add("field-error"), document.getElementById("err-courses").classList.add("visible"), true) : null
+      ].find(Boolean);
+      if (invalid) return showToast("⚠️ በቀይ የተመለከቱትን ያስተካክሉ።", true);
+
+      const id = "REG-" + Date.now();
+      lastRegData = { fullName, phone, studentTgId, courses };
+      savedRegPhotoForReceipt = idPhotoDataUrl;
+
+      let outMsg = "⚠️ Apps Script URL አልተገባም።";
+      try {
+        const res = await sendRelay({
+          kind: "reg", id, fullName, phone, address, idType, idNumber,
+          courses: courses.join(", "), studentTgId
+        });
+        outMsg = res.ok ? "📩 በኢሜል ተልኳል (በኢሜል Approve ሲደረግ በቴሌግራም ይላካል)።" : ("ስህተት፡ " + (res.error || ""));
+      } catch {
+        outMsg = "⚠️ የኔትወርክ/URL ስህተት።";
+      }
+
+      document.getElementById("regReceiptContent").innerHTML = `
+        <div class="receipt-row"><span>ID፦</span><strong>${escapeHtml(id)}</strong></div>
+        <div class="receipt-row"><span>ስም፦</span><strong>${escapeHtml(fullName)}</strong></div>
+        <div class="receipt-row"><span>ሁኔታ፦</span><strong>${escapeHtml(outMsg)}</strong></div>
+      `;
+      document.getElementById("regReceipt").style.display = "block";
+      showToast("✅ ምዝገባው ተልኳል!");
+    });
+
+    document.getElementById("receiptForm").addEventListener("submit", async function(e) {
+      e.preventDefault();
+      const receiptNo = document.getElementById("receiptNo").value.trim();
+      const studentTgId = document.getElementById("payTgId").value.trim();
+      const invalid = [
+        toggleErr("receiptNo", "err-receiptNo", !receiptNo),
+        toggleErr("wrap-receiptShot", "err-receiptShot", !receiptPhotoDataUrl)
+      ].find(Boolean);
+      if (invalid) return showToast("⚠️ በቀይ የተመለከቱትን ያሟሉ።", true);
+
+      const id = "PAY-" + Date.now();
+      lastPayData = { receiptNo, studentTgId };
+      savedPayPhotoForReceipt = receiptPhotoDataUrl;
+
+      let outMsg = "⚠️ Apps Script URL አልተገባም።";
+      try {
+        const res = await sendRelay({ kind: "pay", id, receiptNo, studentTgId });
+        outMsg = res.ok ? "📩 በኢሜል ተልኳል (በኢሜል Approve ሲደረግ በቴሌግራም ይላካል)።" : ("ስህተት፡ " + (res.error || ""));
+      } catch {
+        outMsg = "⚠️ የኔትወርክ/URL ስህተት።";
+      }
+
+      document.getElementById("payReceiptContent").innerHTML = `
+        <div class="receipt-row"><span>ID፦</span><strong>${escapeHtml(id)}</strong></div>
+        <div class="receipt-row"><span>ደረሰኝ፦</span><strong>${escapeHtml(receiptNo)}</strong></div>
+        <div class="receipt-row"><span>ሁኔታ፦</span><strong>${escapeHtml(outMsg)}</strong></div>
+      `;
+      document.getElementById("payReceipt").style.display = "block";
+      showToast("✅ ደረሰኝ ተልኳል!");
+    });
+
+    async function requestOtp() {
+      const url = getApiUrl();
+      if (!url) return showToast("⚠️ መጀመሪያ Web App URL ያስገቡ።", true);
+      try {
+        const res = await fetch(`${url}?action=request_otp`);
+        const data = await res.json();
+        if (!data.ok) return showToast("OTP መላክ አልተቻለም", true);
+        pendingOtpToken = data.otpToken;
+        showToast("📧 OTP ወደ ኢሜልዎ ተልኳል!");
+      } catch {
+        showToast("⚠️ የኔትወርክ ስህተት።", true);
+      }
+    }
+
+    async function verifyOtp() {
+      const url = getApiUrl();
+      const otp = document.getElementById("otpInput").value.trim();
+      if (!url || !pendingOtpToken) return showToast("⚠️ መጀመሪያ OTP ይጠይቁ።", true);
+      try {
+        const res = await fetch(url, {
+          method: "POST",
+          body: JSON.stringify({ action: "verify_otp", otpToken: pendingOtpToken, otp })
+        });
+        const data = await res.json();
+        if (!data.ok) return showToast("⚠️ " + (data.error || "የተሳሳተ OTP"), true);
+        document.getElementById("otpLoginBox").style.display = "none";
+        document.getElementById("otpUnlockedBox").style.display = "block";
+        showToast("✅ ተረጋግጧል!");
+      } catch {
+        showToast("⚠️ ማረጋገጥ አልተቻለም።", true);
+      }
+    }
+
+    function lockOtp() {
+      pendingOtpToken = "";
+      document.getElementById("otpInput").value = "";
+      document.getElementById("otpLoginBox").style.display = "block";
+      document.getElementById("otpUnlockedBox").style.display = "none";
+    }
+  </script>
+</body>
+</html>
