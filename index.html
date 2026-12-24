@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>የአምባሻው ዶክተር ኦንላይን ማሰልጠኛ</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --primary: #0b4db8;
+      --navy-dark: #06388a;
+      --accent: #1d6fe8;
+      --success: #059669;
+      --danger: #dc2626;
+      --warn: #d97706;
+      --bg: #eef4fc;
+      --card: #ffffff;
+      --border: #d5e2f2;
+      --text: #0f172a;
+      --muted: #64748b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 14px 14px 85px;
+      font-family: "Noto Sans Ethiopic", Arial, sans-serif;
+      background: linear-gradient(180deg, #e8f1fd 0%, #f4f7fb 100%);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+    .container { max-width: 740px; margin: 0 auto; }
+    .toast-banner {
+      position: fixed; top: 14px; left: 50%;
+      transform: translateX(-50%) translateY(-140%);
+      background: #065f46; color: #fff; padding: 12px 20px;
+      border-radius: 12px; font-size: 14px; font-weight: bold; z-index: 9999;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.18); transition: transform 0.3s ease;
+      max-width: 92%; text-align: center; pointer-events: none;
+    }
+    .toast-banner.show { transform: translateX(-50%) translateY(0); }
+    .toast-banner.error { background: #b91c1c; }
+    .header-card {
+      background: linear-gradient(135deg, var(--navy-dark) 0%, var(--accent) 100%);
+      color: #fff; padding: 22px 20px; border-radius: 18px; margin-bottom: 14px;
+      box-shadow: 0 10px 25px rgba(11, 77, 184, 0.22);
+    }
+    .header-card h1 { margin: 0 0 6px; font-size: 20px; color: #fff; }
+    .header-card p { margin: 0; font-size: 13px; opacity: 0.92; }
+    .stats-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
+    .stat-box {
+      background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.2);
+      padding: 10px 8px; border-radius: 12px; text-align: center;
+    }
+    .stat-box strong { display: block; font-size: 15px; color: #fff; }
+    .stat-box span { font-size: 11px; opacity: 0.9; }
+    .tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px; }
+    .tab-btn {
+      border: 1px solid var(--border); background: #ffffff; color: var(--text);
+      padding: 10px 14px; border-radius: 12px; font-size: 13px; font-weight: bold;
+      cursor: pointer; white-space: nowrap; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+    .tab-btn.active {
+      background: var(--primary); color: #fff; border-color: var(--primary);
+      box-shadow: 0 4px 12px rgba(11, 77, 184, 0.25);
+    }
+    .panel {
+      display: none; background: var(--card); border: 1px solid var(--border);
+      border-radius: 18px; padding: 20px; box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+    }
+    .panel.active { display: block; }
+    h2, h3 { color: var(--primary); margin-top: 0; }
+    .notice-box {
+      background: #fef9c3; border: 1px solid #fde047; color: #854d0e;
+      padding: 11px 13px; border-radius: 10px; font-size: 13px; margin-bottom: 16px;
+    }
+    .error-box {
+      background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b;
+      padding: 12px 14px; border-radius: 10px; font-size: 13.5px; font-weight: bold;
+    }
+    .payment-box {
+      background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a;
+      border-radius: 12px; padding: 14px; margin-bottom: 14px; font-size: 13.5px;
+    }
+    .course-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+      margin-top: 6px; padding: 6px; border-radius: 10px; border: 1px solid transparent;
+    }
+    .course-grid.field-error { border: 2px solid var(--danger) !important; background: #fef2f2; }
+    .course-chip {
+      display: flex; align-items: center; gap: 8px; background: #f8fafc;
+      border: 1px solid var(--border); padding: 10px 12px; border-radius: 10px;
+      font-size: 13.5px; cursor: pointer; color: var(--text);
+    }
+    .course-chip.selected {
+      background: #dbeafe; border-color: var(--accent); color: #1e40af; font-weight: bold;
+    }
+    .course-chip input { width: auto; margin: 0; }
+    .field { margin-bottom: 15px; }
+    label { display: block; font-weight: bold; margin-bottom: 6px; font-size: 14px; color: #1e293b; }
+    input, select {
+      width: 100%; padding: 11px 13px; border: 1px solid #cbd5e1; border-radius: 10px;
+      font-size: 15px; font-family: inherit; background: #f8fafc; color: var(--text);
+    }
+    input:focus, select:focus {
+      outline: none; border-color: var(--accent); background: #fff;
+      box-shadow: 0 0 0 3px rgba(29, 111, 232, 0.15);
+    }
+    .field-error input, .field-error select, input.field-error, select.field-error {
+      border-color: var(--danger) !important; background: #fef2f2;
+    }
+    .error-msg { display: none; color: var(--danger); font-size: 12.5px; font-weight: bold; margin-top: 5px; }
+    .error-msg.visible { display: block; }
+    .error-msg.visible::before { content: "⚠️ "; }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 5px; }
+    .photo-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+    .btn-pick {
+      padding: 10px; background: #eff6ff; color: var(--primary);
+      border: 1px dashed var(--accent); border-radius: 10px; font-size: 13px;
+      font-weight: bold; cursor: pointer; text-align: center;
+    }
+    .btn-pick.field-error { border-color: var(--danger); background: #fef2f2; color: var(--danger); }
+    .photo-preview {
+      display: none; margin-top: 8px; max-width: 180px; max-height: 180px;
+      border-radius: 10px; border: 2px solid var(--border); object-fit: cover;
+    }
+    .btn-primary {
+      width: 100%; padding: 13px; background: linear-gradient(135deg, #0b4db8, #1d6fe8);
+      color: #fff; border: none; border-radius: 12px; font-size: 16px; font-weight: bold;
+      cursor: pointer; box-shadow: 0 4px 12px rgba(11, 77, 184, 0.25);
+    }
+    .btn-primary:disabled { opacity: 0.65; cursor: not-allowed; }
+    .btn-success {
+      width: 100%; padding: 12px; background: linear-gradient(135deg, #059669, #10b981);
+      color: #fff; border: none; border-radius: 10px; font-size: 14.5px; font-weight: bold;
+      cursor: pointer; margin-top: 8px;
+    }
+    .btn-warn {
+      width: 100%; padding: 12px; background: linear-gradient(135deg, #b45309, #f59e0b);
+      color: #fff; border: none; border-radius: 10px; font-size: 14.5px; font-weight: bold;
+      cursor: pointer; margin-top: 8px;
+    }
+    .btn-secondary {
+      width: 100%; padding: 11px; background: #f1f5f9; color: #0f172a;
+      border: 1px solid #cbd5e1; border-radius: 10px; font-size: 14px; font-weight: bold;
+      cursor: pointer; margin-top: 8px;
+    }
+    .btn-exit {
+      width: 100%; padding: 11px; background: #fee2e2; color: #991b1b;
+      border: 1px solid #fca5a5; border-radius: 10px; font-size: 14px; font-weight: bold;
+      cursor: pointer; margin-top: 8px;
+    }
+    .btn-danger {
+      padding: 7px 12px; background: #fee2e2; color: #b91c1c;
+      border: 1px solid #fca5a5; border-radius: 8px; font-size: 12.5px; font-weight: bold; cursor: pointer;
+    }
+    .btn-approve {
+      padding: 7px 12px; background: #d1fae5; color: #065f46;
+      border: 1px solid #6ee7b7; border-radius: 8px; font-size: 12.5px; font-weight: bold; cursor: pointer;
+    }
+    .receipt {
+      display: none; border: 2px dashed #10b981; border-radius: 14px;
+      padding: 16px; background: #ecfdf5; margin-top: 16px; color: #064e3b;
+    }
+    .receipt-row {
+      display: flex; justify-content: space-between; gap: 10px;
+      padding: 7px 0; border-bottom: 1px solid rgba(6, 78, 59, 0.12); font-size: 14px;
+    }
+    .code-pill {
+      display: inline-block; background: #0b4db8; color: #fff;
+      padding: 3px 10px; border-radius: 99px; font-weight: bold; font-size: 13px;
+    }
+    .shot-note {
+      margin-top: 10px; padding: 10px 12px; border-radius: 10px;
+      background: #fffbeb; border: 1px solid #fde68a; color: #92400e; font-size: 12.5px;
+    }
+    ul, ol { padding-left: 20px; margin: 6px 0 14px; }
+    li { margin-bottom: 6px; font-size: 14px; }
+    .admin-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 14px; }
+    .admin-stat {
+      background: #f8fafc; border: 1px solid var(--border); padding: 10px;
+      border-radius: 10px; text-align: center;
+    }
+    .admin-stat strong { display: block; font-size: 18px; color: var(--primary); }
+    .admin-stat span { font-size: 12px; color: var(--muted); }
+    .admin-card {
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; margin-bottom: 10px; font-size: 13.5px;
+    }
+    .admin-card.approved { border-color: #10b981; background: #ecfdf5; }
+    .admin-card img { max-width: 180px; max-height: 180px; border-radius: 8px; border: 1px solid var(--border); margin-top: 8px; display: block; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: bold; }
+    .badge-pending { background: #fef3c7; color: #92400e; }
+    .badge-approved { background: #d1fae5; color: #065f46; }
+    .admin-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .lottery-box {
+      background: #fffbeb; border: 2px solid #f59e0b; border-radius: 14px;
+      padding: 14px; margin: 14px 0;
+    }
+    .winner-card {
+      background: #ecfdf5; border: 1px solid #10b981; border-radius: 10px;
+      padding: 10px 12px; margin-top: 8px; display: flex; justify-content: space-between;
+      align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+  <div id="toastBanner" class="toast-banner" role="status" aria-live="polite"></div>
+  <div class="container">
+    <div class="header-card">
+      <h1>የአምባሻው ዶክተር ኦንላይን ማሰልጠኛ</h1>
+      <p>ቅድሚያ ተመዝገብ — ለሀገር ውስጥና ለውጭ ሀገር ሰልጣኞች ክፍት (Firestore DB)</p>
+      <div class="stats-bar">
+        <div class="stat-box"><strong>200 ብር</strong><span>መመዝገቢያ</span></div>
+        <div class="stat-box"><strong>6 ኮርሶች</strong><span>ኦንላይን ትምህርት</span></div>
+        <div class="stat-box"><strong>1,500 ብር</strong><span>በ1 ትምህርት</span></div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button type="button" class="tab-btn active" data-tab="registerTab">📋 ተመዝገብ</button>
+      <button type="button" class="tab-btn" data-tab="statusTab">📊 ሁኔታ አጣራ</button>
+      <button type="button" class="tab-btn" data-tab="coursesTab">📚 መረጃ & ነፃ</button>
+      <button type="button" class="tab-btn" data-tab="receiptTab">🧾 ደረሰኝ ላክ</button>
+      <button type="button" class="tab-btn" data-tab="adminTab">🔒 አድሚን</button>
+    </div>
+
+    <!-- 1. ምዝገባ ፎርም -->
+    <div id="registerTab" class="panel active">
+      <h2>📋 ቅድሚያ ተመዝገብ (መመዝገቢያ 200 ብር)</h2>
+      <div class="notice-box">
+        📸 የመታወቂያ ፎቶ <strong>ግዴታ ነው</strong>። ኮድዎ በ<strong>Firestore <code>counts</code></strong> አማካኝነት በ<strong>AM-001</strong> ቅደም ተከተል በሁሉም ስልኮች ላይ አንድ ሆኖ ይሰጣል።
+      </div>
+      <form id="regForm" novalidate>
+        <div class="field">
+          <label for="fullName">ስም እስከ አያት *</label>
+          <input type="text" id="fullName" placeholder="ሙሉ ስምዎን እስከ አያት ያስገቡ" />
+          <div class="error-msg" id="err-fullName">ስም እስከ አያት ያስገቡ።</div>
+        </div>
+        <div class="field">
+          <label for="phone">ስልክ ቁጥር *</label>
+          <input type="tel" id="phone" placeholder="09... / 07... ወይም ዓለም አቀፍ ስልክ" />
+          <div class="error-msg" id="err-phone">ትክክለኛ ስልክ ቁጥር ያስገቡ።</div>
+        </div>
+        <div class="field">
+          <label for="address">አድራሻ *</label>
+          <input type="text" id="address" placeholder="ከተማ / ክልል / ሀገር" />
+          <div class="error-msg" id="err-address">አድራሻ ያስገቡ።</div>
+        </div>
+        <div class="field">
+          <label for="studentTgId">የቴሌግራም ID (ማረጋገጫ ለመቀበል — አማራጭ)</label>
+          <input type="text" id="studentTgId" placeholder="ለምሳሌ 9297738689" />
+        </div>
+        <div class="field" id="wrap-photo">
+          <label>የመታወቂያ ፎቶ *</label>
+          <div class="photo-actions">
+            <button type="button" class="btn-pick" id="btnPhotoCam" onclick="document.getElementById('photoCam').click()">📷 በካሜራ አንሳ</button>
+            <button type="button" class="btn-pick" id="btnPhotoGal" onclick="document.getElementById('photoGal').click()">🖼️ ከጋላሪ ምረጥ</button>
+          </div>
+          <input type="file" id="photoCam" accept="image/*" capture="environment" style="display:none;" />
+          <input type="file" id="photoGal" accept="image/*" style="display:none;" />
+          <img id="photoPreview" class="photo-preview" alt="ፎቶ ቅድመ-ዕይታ" />
+          <div class="error-msg" id="err-photo">እባክዎ የመታወቂያ ፎቶ ያስገቡ (ግዴታ ነው)።</div>
+        </div>
+        <div class="field">
+          <label for="idType">መታወቂያ (ሀገር ውስጥ፡ ፋይዳ | ውጭ፡ ፓስፖርት) *</label>
+          <select id="idType">
+            <option value="">-- ይምረጡ --</option>
+            <option value="ፋይዳ (ሀገር ውስጥ)">ፋይዳ (ሀገር ውስጥ)</option>
+            <option value="ፓስፖርት (ውጭ ሀገር)">ፓስፖርት (ውጭ ሀገር)</option>
+          </select>
+          <div class="error-msg" id="err-idType">የመታወቂያ አይነት ይምረጡ።</div>
+        </div>
+        <div class="field">
+          <label for="idNumber">የመታወቂያ ቁጥር አስገባ *</label>
+          <input type="text" id="idNumber" placeholder="የፋይዳ ወይም የፓስፖርት ቁጥር" />
+          <div class="error-msg" id="err-idNumber">የመታወቂያ ቁጥር ያስገቡ።</div>
+        </div>
+        <div class="field">
+          <label>የመረጡት የትምህርት አይነት (አንድ ወይም ሁሉንም መምረጥ ይችላሉ) *</label>
+          <div class="course-grid" id="courseChoices">
+            <label class="course-chip"><input type="checkbox" value="አምባሻ" /> አምባሻ</label>
+            <label class="course-chip"><input type="checkbox" value="ዳቦ" /> ዳቦ</label>
+            <label class="course-chip"><input type="checkbox" value="እንጀራ" /> እንጀራ</label>
+            <label class="course-chip"><input type="checkbox" value="ድፎ" /> ድፎ</label>
+            <label class="course-chip"><input type="checkbox" value="ቆቀር" /> ቆቀር</label>
+            <label class="course-chip"><input type="checkbox" value="ቦንቦሊኖ" /> ቦንቦሊኖ</label>
+          </div>
+          <div class="hint" id="courseFeeHint">የተመረጠ ክፍያ ግምት፡ 0 ብር (መመዝገቢያ 200 ብር የተለየ ነው)</div>
+          <div class="error-msg" id="err-courses">ቢያንስ 1 ትምህርት ይምረጡ።</div>
+        </div>
+        <button type="submit" class="btn-primary">ምዝገባ አጠናቅቅ</button>
+      </form>
+      <div id="regReceipt" class="receipt">
+        <h3 style="color: #059669; text-align:center;">✅ የምዝገባ ማረጋገጫ</h3>
+        <div id="regReceiptContent"></div>
+        <div class="shot-note">
+          📱 ኮድዎን ያስቀምጡ። ደረሰኙን እንደ ፎቶ ያውርዱ ወይም «ወደ አድሚን ላክ» በመጠቀም በቴሌግራም ይላኩ።
+        </div>
+        <button type="button" class="btn-success" onclick="downloadReceiptCard('reg')">📥 እንደ ፎቶ አውርድ</button>
+        <button type="button" class="btn-primary" style="margin-top:8px;" onclick="sendReceiptToAdminTg('reg')">✈️ ወደ አድሚን ላክ (Telegram)</button>
+        <button type="button" class="btn-secondary" onclick="switchTab('receiptTab')">🧾 ወደ ደረሰኝ ላክ ይሂዱ</button>
+        <button type="button" class="btn-secondary" onclick="registerNew()">🔄 አዲስ ሰው ይመዝግቡ</button>
+        <button type="button" class="btn-exit" onclick="exitApp('reg')">🚪 ውጣ (ዝጋ)</button>
+      </div>
+    </div>
+
+    <!-- 2. የተማሪ ሁኔታ ማጣሪያ ዳሽቦርድ + የነፃ እጣ አሸናፊዎች -->
+    <div id="statusTab" class="panel">
+      <h2>📊 የተማሪ ዳሽቦርድ — ሁኔታ አጣራ</h2>
+      <div class="notice-box">
+        በምዝገባ ጊዜ የተሰጠዎትን <strong>ኮድ</strong> (<code>AM-001</code>)፣ <strong>ስልክ ቁጥር</strong> ወይም <strong>ደረሰኝ ቁጥር</strong> በማስገባት በቀጥታ ከዳታቤዝ ያጣሩ።
+      </div>
+      <div class="field">
+        <label for="lookupCodeInput">የተማሪ ኮድ፣ ስልክ ወይም ደረሰኝ ቁጥር</label>
+        <input type="text" id="lookupCodeInput" placeholder="AM-001 / 09... / REC-..." />
+      </div>
+      <button type="button" class="btn-primary" onclick="checkStudentStatus()">🔍 ሁኔታ አጣራ</button>
+      <button type="button" class="btn-secondary" onclick="clearStudentStatus()">🧹 ውጤት አጽዳ</button>
+      <div id="studentStatusCard" style="display:none; margin-top:16px;"></div>
+
+      <div class="lottery-box" style="margin-top:22px;">
+        <h3 style="margin-bottom:6px; color:#92400e;">🎁 የወሩ የነፃ ትምህርት አሸናፊዎች (በወር 2 ሰው ብቻ)</h3>
+        <div id="publicWinnersList"></div>
+      </div>
+    </div>
+
+    <!-- 3. መረጃ፣ ነፃ ትምህርቶች እና ክፍያ -->
+    <div id="coursesTab" class="panel">
+      <h2>📚 የምንሰጣቸው የኦንላይን ትምህርቶች</h2>
+      <ol>
+        <li>አምባሻ</li><li>ዳቦ</li><li>እንጀራ</li><li>ድፎ</li><li>ቆቀር</li><li>ቦንቦሊኖ</li>
+      </ol>
+      <h3>🎁 ከዚህ በኋላ በነፃ የሚሰጡ</h3>
+      <ul>
+        <li>ዶናት</li>
+        <li>ጣፋጭ ዳቦ</li>
+        <li>ዕውቀቱ ኖሯቸው ለተደናገሩ ነፃ ምክር አገልግሎት</li>
+      </ul>
+      <div class="payment-box">
+        <strong>💳 ክፍያን በተመለከተ፦</strong><br>
+        ለአጭር ጊዜ የሚቆይ የ<strong>50% ቅናሽ</strong> ተደርጎ ከ<strong>3,000 ብር</strong> ወደ <strong>1,500 ብር</strong> (በ1 ትምህርት) ዝቅ ብሏል።<br><br>
+        <strong>ቴሌብር፦</strong> <code>0912940914</code><br>
+        <strong>CBE፦</strong> <code>1000546202899</code> (Ali Getnet)<br>
+        <strong>ለበለጠ መረጃ፦</strong> በውስጥ ያናግሩን ወይም <code>0919614701</code>
+      </div>
+    </div>
+
+    <!-- 4. ደረሰኝ ላክ -->
+    <div id="receiptTab" class="panel">
+      <h2>🧾 ደረሰኝ ላክ</h2>
+      <div class="notice-box">
+        የደረሰኝ ቁጥር እና የክፍያ ስክሪንሾት ፎቶ <strong>ግዴታ ናቸው</strong>። ደረሰኙ በቀጥታ ወደ Firestore <code>receipts</code> ይገባል።
+      </div>
+      <form id="receiptForm" novalidate>
+        <div class="field">
+          <label for="receiptStudentCode">የተማሪ ኮድ (ከምዝገባ ጋር ለማያያዝ)</label>
+          <input type="text" id="receiptStudentCode" placeholder="AM-001" />
+        </div>
+        <div class="field">
+          <label for="receiptNo">የደረሰኝ ቁጥር *</label>
+          <input type="text" id="receiptNo" placeholder="የቴሌብር ወይም የCBE Transaction ቁጥር" />
+          <div class="error-msg" id="err-receiptNo">የደረሰኝ ቁጥር ያስገቡ።</div>
+        </div>
+        <div class="field">
+          <label for="receiptTgId">የቴሌግራም ID (ማረጋገጫ ለመቀበል — አማራጭ)</label>
+          <input type="text" id="receiptTgId" placeholder="ለምሳሌ 9297738689" />
+        </div>
+        <div class="field" id="wrap-receiptShot">
+          <label>የስክሪን ሹት ፎቶ *</label>
+          <div class="photo-actions">
+            <button type="button" class="btn-pick" id="btnReceiptCam" onclick="document.getElementById('receiptCam').click()">📷 በካሜራ አንሳ</button>
+            <button type="button" class="btn-pick" id="btnReceiptGal" onclick="document.getElementById('receiptGal').click()">🖼️ ከጋላሪ ምረጥ</button>
+          </div>
+          <input type="file" id="receiptCam" accept="image/*" capture="environment" style="display:none;" />
+          <input type="file" id="receiptGal" accept="image/*" style="display:none;" />
+          <img id="receiptPreview" class="photo-preview" alt="ደረሰኝ ቅድመ-ዕይታ" />
+          <div class="error-msg" id="err-receiptShot">የክፍያ ስክሪን ሹት ፎቶ ያስገቡ (ግዴታ ነው)።</div>
+        </div>
+        <button type="submit" class="btn-primary">Submit ደረሰኝ</button>
+      </form>
+      <div id="payReceipt" class="receipt">
+        <h3 style="color: #059669; text-align:center;">✅ ደረሰኝ ተዘጋጅቷል</h3>
+        <div id="payReceiptContent"></div>
+        <div class="shot-note">
+          📱 ደረሰኙን እንደ ፎቶ ያውርዱ ወይም «ወደ አድሚን ላክ» በመጠቀም በቴሌግራም ይላኩ።
+        </div>
+        <button type="button" class="btn-success" onclick="downloadReceiptCard('pay')">📥 እንደ ፎቶ አውርድ</button>
+        <button type="button" class="btn-primary" style="margin-top:8px;" onclick="sendReceiptToAdminTg('pay')">✈️ ወደ አድሚን ላክ (Telegram)</button>
+        <button type="button" class="btn-secondary" onclick="paymentNew()">🔄 ሌላ ደረሰኝ ያስገቡ</button>
+        <button type="button" class="btn-exit" onclick="exitApp('pay')">🚪 ውጣ (ዝጋ)</button>
+      </div>
+    </div>
+
+    <!-- 5. የተቆለፈ አድሚን ገጽ (ኢሜይል OTP ብቻ) -->
+    <div id="adminTab" class="panel">
+      <h2>🔒 የአድሚን መቆጣጠሪያ</h2>
+      <div id="adminLoginBox">
+        <div class="notice-box">
+          ይህ ገጽ ለአስተዳዳሪ (አድሚን) ብቻ የተቆለፈ ነው። መግባት የሚቻለው በ<strong>ኢሜይል OTP</strong> ብቻ ነው።
+        </div>
+        <div class="field">
+          <label for="gasUrlInput">Google Apps Script Web App URL (ለOTP ብቻ)</label>
+          <input type="url" id="gasUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
+          <button type="button" class="btn-secondary" onclick="saveGasUrl()">💾 URL አስቀምጥ</button>
+        </div>
+        <div class="field">
+          <label for="adminEmailInput">የአድሚን ኢሜይል</label>
+          <input type="email" id="adminEmailInput" value="aligetnet12@gmail.com" />
+        </div>
+        <button type="button" class="btn-primary" onclick="requestEmailOtp()">✉️ የአድሚን ቁልፍ (OTP) ወደ ኢሜል ላክ</button>
+        <div class="field" style="margin-top:12px;">
+          <label for="adminOtpInput">በኢሜል የመጣ 6 አሃዝ ቁልፍ</label>
+          <input type="text" id="adminOtpInput" inputmode="numeric" maxlength="6" placeholder="123456" />
+        </div>
+        <button type="button" class="btn-success" onclick="verifyEmailOtp()">🔓 በOTP አረጋግጥና ክፈት</button>
+      </div>
+
+      <div id="adminDashboard" style="display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <strong style="color:#059669;">✅ በአድሚን ገብተዋል</strong>
+          <button type="button" class="btn-danger" onclick="lockAdmin()">🔒 ውጣ (Lock)</button>
+        </div>
+        <div class="admin-stats">
+          <div class="admin-stat"><strong id="statTotalRegs">0</strong><span>ጠቅላላ ምዝገባዎች</span></div>
+          <div class="admin-stat"><strong id="statApprovedRegs">0</strong><span>የተረጋገጡ (Approved)</span></div>
+          <div class="admin-stat"><strong id="statPendingRegs">0</strong><span>በመጠባበቅ ላይ</span></div>
+          <div class="admin-stat"><strong id="statTotalPays">0</strong><span>የተላኩ ደረሰኞች</span></div>
+        </div>
+        <div class="admin-stat" style="margin-bottom:14px;">
+          <strong id="adminCounterDisplay">0</strong>
+          <span>የ counts ቆጣሪ (training_v2)</span>
+        </div>
+
+        <div class="lottery-box">
+          <h3 style="margin-bottom:6px; color:#92400e;">🎲 የነፃ ትምህርት እጣ (በወር 2 ሰው ብቻ — ድጋሚ አይወጣም)</h3>
+          <div class="hint" style="margin-bottom:8px;" id="monthlyQuotaHint">የዚህ ወር እጣ፡ 0 / 2</div>
+          <button type="button" class="btn-warn" id="btnDrawLottery" onclick="drawFreeLottery()">🎲 እጣ አውጣ (አንድ ሰው ምረጥ)</button>
+          <div id="lotteryLatestResult" style="margin-top:10px; font-weight:bold; color:#065f46;"></div>
+          <div id="lotteryWinnersList" style="margin-top:8px;"></div>
+        </div>
+
+        <button type="button" class="btn-secondary" onclick="loadRemoteAdminFeed()">🔄 ዝርዝር ከ Firestore አድስ</button>
+        <button type="button" class="btn-secondary" onclick="exportAdminCsv()">📥 CSV አውርድ (Backup)</button>
+        <button type="button" class="btn-secondary" onclick="resetCounterToZero()">🔢 የ counts ቆጣሪ ወደ 0 ጀምር</button>
+        <div class="field" style="margin-top:12px;">
+          <input type="text" id="adminSearch" placeholder="🔍 በስም፣ በኮድ፣ በስልክ ወይም በደረሰኝ ፈልግ..." oninput="renderAdmin()" />
+        </div>
+        <h3>📋 የተመዘገቡ ሰልጣኞች</h3>
+        <div id="adminRegsList"></div>
+        <h3 style="margin-top:18px;">🧾 የክፍያ ደረሰኞች</h3>
+        <div id="adminPaysList"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getFirestore, doc, getDoc, setDoc, getDocs, updateDoc, deleteDoc,
+      collection, addDoc, runTransaction, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) { tg.ready(); tg.expand(); }
+
+    const ALLOWED_ADMIN_EMAIL = "aligetnet12@gmail.com";
+    const ADMIN_TG_SHARE_URL = "https://t.me/yeambashaw_doc_training_bot";
+    const MONTHLY_LOTTERY_LIMIT = 2;
+    const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbz1zce2chpB3Mah_CCotU0nSkKdpFnXDStYUuJKsIhajHppt1W--xL65xgJyZock3GFXA/exec";
+    const GAS_URL_KEY = "ambashaw_gas_url_v2";
+    const ADMIN_TOKEN_KEY = "ambashaw_admin_session_v1";
+    const COUNTER_DOC_ID = "training_v2";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBIuJuHu-8quPXMdxKDwcDRSPETrMRNSCQ",
+      authDomain: "yeambashaw.firebaseapp.com",
+      projectId: "yeambashaw",
+      storageBucket: "yeambashaw.firebasestorage.app",
+      messagingSenderId: "956615161870",
+      appId: "1:956615161870:web:32c99e890e8c737e12a45f",
+      measurementId: "G-Y6WNLWHXG5"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    let lastRegData = null;
+    let lastPayData = null;
+    let idPhotoDataUrl = null;
+    let receiptPhotoDataUrl = null;
+    let savedRegPhotoForReceipt = null;
+    let savedPayPhotoForReceipt = null;
+    let adminSessionToken = sessionStorage.getItem(ADMIN_TOKEN_KEY) || "";
+    let dbRegs = [];
+    let dbPays = [];
+    let dbWinners = [];
+    let isSubmittingReg = false;
+    let isSubmittingPay = false;
+    let isDrawingLottery = false;
+
+    function getCurrentMonthKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    }
+    function getGasUrl() {
+      const saved = (localStorage.getItem(GAS_URL_KEY) || "").trim();
+      return (saved && saved.includes("script.google.com") && saved.includes("/exec")) ? saved : DEFAULT_GAS_URL;
+    }
+    window.saveGasUrl = function() {
+      const val = (document.getElementById("gasUrlInput").value || "").trim();
+      if (!val.startsWith("https://script.google.com/") || !val.includes("/exec")) {
+        showToast("⚠️ ትክክለኛ Google Apps Script /exec URL ያስገቡ።", true);
+        return;
+      }
+      localStorage.setItem(GAS_URL_KEY, val);
+      showToast("✅ URL ተቀምጧል።");
+    };
+    document.getElementById("gasUrlInput").value = getGasUrl();
+
+    async function postToGas(payload) {
+      const res = await fetch(getGasUrl(), {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      const text = await res.text();
+      try { return JSON.parse(text); } catch { return { ok: false, error: "JSON አይደለም" }; }
+    }
+
+    function formatAmCode(num) {
+      return "AM-" + String(Math.max(1, Number(num) || 1)).padStart(3, "0");
+    }
+    function normalizeCode(val) { return String(val || "").trim().toUpperCase(); }
+    function normalizePhone(val) { return String(val || "").replace(/[\s\-()]/g, "").toLowerCase(); }
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    }
+    function showToast(msg, isError = false) {
+      const el = document.getElementById("toastBanner");
+      el.textContent = msg;
+      el.className = "toast-banner show" + (isError ? " error" : "");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 3400);
+    }
+
+    window.switchTab = function(tabId) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabId));
+      document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === tabId));
+      if (tabId === "statusTab") { loadPublicWinners(); }
+      if (tabId === "adminTab") {
+        if (adminSessionToken) { openAdminDashboard(); loadRemoteAdminFeed(); }
+        else lockAdmin(true);
+      }
+    };
+    document.querySelectorAll(".tab-btn").forEach(btn => btn.addEventListener("click", () => window.switchTab(btn.dataset.tab)));
+
+    function compressDataUrl(dataUrl, maxDim, quality, cb) {
+      const img = new Image();
+      img.onload = function() {
+        let w = img.width, h = img.height;
+        if (w > h && w > maxDim) { h = Math.round(h * maxDim / w); w = maxDim; }
+        else if (h > maxDim) { w = Math.round(w * maxDim / h); h = maxDim; }
+        const canvas = document.createElement("canvas");
+        canvas.width = w; canvas.height = h;
+        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+        cb(canvas.toDataURL("image/jpeg", quality));
+      };
+      img.onerror = () => cb(dataUrl);
+      img.src = dataUrl;
+    }
+
+    function setPhotoErrorState(btnIds, errId, hasError) {
+      btnIds.forEach(id => document.getElementById(id)?.classList.toggle("field-error", hasError));
+      document.getElementById(errId)?.classList.toggle("visible", hasError);
+    }
+    function bindPhotoInputs(camId, galId, btnIds, imgId, errId, onLoad) {
+      [camId, galId].forEach(id => {
+        document.getElementById(id)?.addEventListener("change", function() {
+          const img = document.getElementById(imgId);
+          if (this.files && this.files[0]) {
+            const reader = new FileReader();
+            reader.onload = e => compressDataUrl(e.target.result, 420, 0.55, compressed => {
+              if (img) { img.src = compressed; img.style.display = "block"; }
+              onLoad(compressed);
+              setPhotoErrorState(btnIds, errId, false);
+              showToast("✅ ፎቶ ተያይዟል!");
+            });
+            reader.readAsDataURL(this.files[0]);
+          }
+        });
+      });
+    }
+    bindPhotoInputs("photoCam", "photoGal", ["btnPhotoCam", "btnPhotoGal"], "photoPreview", "err-photo", d => idPhotoDataUrl = d);
+    bindPhotoInputs("receiptCam", "receiptGal", ["btnReceiptCam", "btnReceiptGal"], "receiptPreview", "err-receiptShot", d => receiptPhotoDataUrl = d);
+
+    const checkboxes = Array.from(document.querySelectorAll('#courseChoices input[type="checkbox"]'));
+    const courseGrid = document.getElementById("courseChoices");
+    const coursesErr = document.getElementById("err-courses");
+    const courseFeeHint = document.getElementById("courseFeeHint");
+    function updateCourseUi() {
+      const selected = checkboxes.filter(x => x.checked);
+      checkboxes.forEach(cb => cb.closest(".course-chip").classList.toggle("selected", cb.checked));
+      const fee = selected.length * 1500;
+      if (courseFeeHint) courseFeeHint.textContent = `የተመረጠ ክፍያ ግምት፡ ${fee.toLocaleString()} ብር (መመዝገቢያ 200 ብር የተለየ ነው)`;
+      if (selected.length > 0) { courseGrid.classList.remove("field-error"); coursesErr.classList.remove("visible"); }
+    }
+    checkboxes.forEach(cb => cb.addEventListener("change", updateCourseUi));
+
+    function toggleErr(id, errId, invalid) {
+      const el = document.getElementById(id);
+      const err = document.getElementById(errId);
+      if (el) el.classList.toggle("field-error", invalid);
+      if (err) err.classList.toggle("visible", invalid);
+      return invalid ? el : null;
+    }
+
+    async function refreshAdminCounterDisplay() {
+      try {
+        const snap = await getDoc(doc(db, "counts", COUNTER_DOC_ID));
+        const n = snap.exists() ? Number(snap.data().lastNumber || 0) : 0;
+        const el = document.getElementById("adminCounterDisplay");
+        if (el) el.textContent = String(n);
+      } catch {}
+    }
+
+    async function reserveNextStudentCodeInDb() {
+      const counterRef = doc(db, "counts", COUNTER_DOC_ID);
+      const nextNum = await runTransaction(db, async (tx) => {
+        const snap = await tx.get(counterRef);
+        const current = snap.exists() ? Number(snap.data().lastNumber || 0) : 0;
+        const next = current + 1;
+        tx.set(counterRef, { lastNumber: next, updatedAt: serverTimestamp() }, { merge: true });
+        return next;
+      });
+      return formatAmCode(nextNum);
+    }
+
+    window.exitApp = function(type) {
+      if (type === "reg") window.registerNew();
+      if (type === "pay") window.paymentNew();
+      if (tg && typeof tg.close === "function") tg.close();
+      else { window.switchTab("registerTab"); showToast("🚪 ወጥተዋል።"); }
+    };
+    window.registerNew = function() {
+      document.getElementById("regForm").reset();
+      const prev = document.getElementById("photoPreview");
+      if (prev) { prev.style.display = "none"; prev.src = ""; }
+      idPhotoDataUrl = null;
+      checkboxes.forEach(cb => { cb.checked = false; cb.closest(".course-chip").classList.remove("selected"); });
+      updateCourseUi();
+      document.getElementById("regReceipt").style.display = "none";
+      window.switchTab("registerTab");
+    };
+    window.paymentNew = function() {
+      document.getElementById("receiptForm").reset();
+      const prev = document.getElementById("receiptPreview");
+      if (prev) { prev.style.display = "none"; prev.src = ""; }
+      receiptPhotoDataUrl = null;
+      document.getElementById("payReceipt").style.display = "none";
+      window.switchTab("receiptTab");
+    };
+
+    document.getElementById("regForm").addEventListener("submit", async function(e) {
+      e.preventDefault();
+      if (isSubmittingReg) return;
+
+      const fullName = document.getElementById("fullName").value.trim();
+      const phone = document.getElementById("phone").value.trim();
+      const address = document.getElementById("address").value.trim();
+      const studentTgId = document.getElementById("studentTgId").value.trim();
+      const idType = document.getElementById("idType").value;
+      const idNumber = document.getElementById("idNumber").value.trim();
+      const courses = checkboxes.filter(x => x.checked).map(x => x.value);
+      const hasPhoto = Boolean(idPhotoDataUrl);
+
+      setPhotoErrorState(["btnPhotoCam", "btnPhotoGal"], "err-photo", !hasPhoto);
+      const firstInvalid = [
+        toggleErr("fullName", "err-fullName", !fullName),
+        toggleErr("phone", "err-phone", !phone),
+        toggleErr("address", "err-address", !address),
+        !hasPhoto ? document.getElementById("wrap-photo") : null,
+        toggleErr("idType", "err-idType", !idType),
+        toggleErr("idNumber", "err-idNumber", !idNumber),
+        (courses.length < 1) ? (courseGrid.classList.add("field-error"), coursesErr.classList.add("visible"), courseGrid) : (courseGrid.classList.remove("field-error"), coursesErr.classList.remove("visible"), null)
+      ].find(Boolean);
+
+      if (firstInvalid) {
+        firstInvalid.scrollIntoView({ behavior: "smooth", block: "center" });
+        showToast("⚠️ ፎቶውን ጨምሮ በቀይ የተመለከቱትን ያሟሉ።", true);
+        return;
+      }
+
+      isSubmittingReg = true;
+      const btn = this.querySelector('button[type="submit"]');
+      if (btn) btn.disabled = true;
+
+      try {
+        const studentCode = await reserveNextStudentCodeInDb();
+        const regId = "REG-" + Date.now();
+        const courseFee = courses.length * 1500;
+        const record = {
+          id: regId, studentCode, type: "registration",
+          date: new Date().toLocaleString("am-ET"),
+          fullName, phone, address, studentTgId, idType, idNumber,
+          courses, courseFee,
+          photo: (idPhotoDataUrl && idPhotoDataUrl.length <= 280000) ? idPhotoDataUrl : "",
+          status: "pending",
+          createdAt: serverTimestamp()
+        };
+
+        await setDoc(doc(db, "registrations", regId), record);
+        await refreshAdminCounterDisplay();
+
+        lastRegData = { id: regId, studentCode, fullName, phone, address, idType, idNumber, courses, courseFee };
+        savedRegPhotoForReceipt = idPhotoDataUrl;
+        document.getElementById("receiptStudentCode").value = studentCode;
+
+        document.getElementById("regReceiptContent").innerHTML = `
+          <div class="receipt-row"><span>የተማሪ ኮድ፦</span><span class="code-pill">${escapeHtml(studentCode)}</span></div>
+          <div class="receipt-row"><span>መለያ፦</span><strong>${escapeHtml(regId)}</strong></div>
+          <div class="receipt-row"><span>ስም፦</span><strong>${escapeHtml(fullName)}</strong></div>
+          <div class="receipt-row"><span>ስልክ፦</span><strong>${escapeHtml(phone)}</strong></div>
+          <div class="receipt-row"><span>አድራሻ፦</span><strong>${escapeHtml(address)}</strong></div>
+          <div class="receipt-row"><span>መታወቂያ፦</span><strong>${escapeHtml(idType)} — ${escapeHtml(idNumber)}</strong></div>
+          <div class="receipt-row"><span>ትምህርቶች፦</span><strong>${escapeHtml(courses.join("፣ "))}</strong></div>
+          <div class="receipt-row"><span>መመዝገቢያ፦</span><strong>200 ብር</strong></div>
+          <div class="receipt-row"><span>የትምህርት ክፍያ ግምት፦</span><strong>${courseFee.toLocaleString()} ብር</strong></div>
+        `;
+        const receiptEl = document.getElementById("regReceipt");
+        receiptEl.style.display = "block";
+        receiptEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        showToast("✅ በዳታቤዝ ተመዝግቧል! ኮድዎ፡ " + studentCode);
+      } catch (err) {
+        showToast("❌ Firestore ስህተት፡ " + err.message, true);
+      } finally {
+        isSubmittingReg = false;
+        if (btn) btn.disabled = false;
+      }
+    });
+
+    document.getElementById("receiptForm").addEventListener("submit", async function(e) {
+      e.preventDefault();
+      if (isSubmittingPay) return;
+
+      const studentCode = normalizeCode(document.getElementById("receiptStudentCode").value);
+      const receiptNo = document.getElementById("receiptNo").value.trim();
+      const studentTgId = document.getElementById("receiptTgId").value.trim();
+      const hasShot = Boolean(receiptPhotoDataUrl);
+
+      setPhotoErrorState(["btnReceiptCam", "btnReceiptGal"], "err-receiptShot", !hasShot);
+      const firstInvalid = [
+        toggleErr("receiptNo", "err-receiptNo", !receiptNo),
+        !hasShot ? document.getElementById("wrap-receiptShot") : null
+      ].find(Boolean);
+
+      if (firstInvalid) {
+        firstInvalid.scrollIntoView({ behavior: "smooth", block: "center" });
+        showToast("⚠️ የደረሰኝ ቁጥርና ስክሪንሾት ፎቶ ግዴታ ናቸው።", true);
+        return;
+      }
+
+      isSubmittingPay = true;
+      const btn = this.querySelector('button[type="submit"]');
+      if (btn) btn.disabled = true;
+
+      try {
+        const recId = "REC-" + Date.now();
+        const record = {
+          id: recId, studentCode, type: "receipt",
+          date: new Date().toLocaleString("am-ET"),
+          receiptNo, studentTgId,
+          photo: (receiptPhotoDataUrl && receiptPhotoDataUrl.length <= 280000) ? receiptPhotoDataUrl : "",
+          status: "pending",
+          createdAt: serverTimestamp()
+        };
+        await setDoc(doc(db, "receipts", recId), record);
+
+        lastPayData = { id: recId, studentCode, receiptNo };
+        savedPayPhotoForReceipt = receiptPhotoDataUrl;
+
+        document.getElementById("payReceiptContent").innerHTML = `
+          <div class="receipt-row"><span>መለያ፦</span><strong>${escapeHtml(recId)}</strong></div>
+          ${studentCode ? `<div class="receipt-row"><span>የተማሪ ኮድ፦</span><span class="code-pill">${escapeHtml(studentCode)}</span></div>` : ""}
+          <div class="receipt-row"><span>የደረሰኝ ቁጥር፦</span><strong>${escapeHtml(receiptNo)}</strong></div>
+          <div class="receipt-row"><span>ሁኔታ፦</span><strong>ለማረጋገጫ ዝግጁ</strong></div>
+        `;
+        const payEl = document.getElementById("payReceipt");
+        payEl.style.display = "block";
+        payEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        showToast("✅ ደረሰኝ በዳታቤዝ ተቀምጧል።");
+      } catch (err) {
+        showToast("❌ Firestore ስህተት፡ " + err.message, true);
+      } finally {
+        isSubmittingPay = false;
+        if (btn) btn.disabled = false;
+      }
+    });
+
+    window.clearStudentStatus = function() {
+      document.getElementById("lookupCodeInput").value = "";
+      const box = document.getElementById("studentStatusCard");
+      box.innerHTML = "";
+      box.style.display = "none";
+      showToast("🧹 ውጤቱ ተጸድቷል።");
+    };
+
+    window.checkStudentStatus = async function() {
+      const q = (document.getElementById("lookupCodeInput").value || "").trim();
+      const box = document.getElementById("studentStatusCard");
+      if (!q) { showToast("⚠️ የተማሪ ኮድ (AM-001)፣ ስልክ ወይም ደረሰኝ ቁጥር ያስገቡ።", true); return; }
+
+      box.style.display = "block";
+      box.innerHTML = `<div class="notice-box">⏳ ከዳታቤዝ በማጣራት ላይ...</div>`;
+
+      try {
+        const [regSnap, paySnap, winSnap] = await Promise.all([
+          getDocs(collection(db, "registrations")),
+          getDocs(collection(db, "receipts")),
+          getDocs(collection(db, "lotteryWinners"))
+        ]);
+        const regs = regSnap.docs.map(d => ({ docId: d.id, ...d.data() }));
+        const pays = paySnap.docs.map(d => ({ docId: d.id, ...d.data() }));
+        const winners = winSnap.docs.map(d => ({ docId: d.id, ...d.data() }));
+
+        const ql = q.toLowerCase();
+        const qPhone = normalizePhone(q);
+
+        const regMatch = regs.find(r =>
+          normalizeCode(r.studentCode) === normalizeCode(q) ||
+          normalizePhone(r.phone) === qPhone ||
+          normalizeCode(r.id || r.docId) === normalizeCode(q) ||
+          String(r.fullName || "").trim().toLowerCase() === ql
+        ) || null;
+
+        const payMatch = pays.find(p =>
+          String(p.receiptNo || "").trim().toLowerCase() === ql ||
+          normalizeCode(p.id || p.docId) === normalizeCode(q) ||
+          (p.studentCode && normalizeCode(p.studentCode) === normalizeCode(q)) ||
+          (regMatch && regMatch.studentCode && normalizeCode(p.studentCode) === normalizeCode(regMatch.studentCode))
+        ) || null;
+
+        if (!regMatch && !payMatch) {
+          box.innerHTML = `<div class="error-box">❌ የለም — በዚህ መረጃ የተመዘገበ መዝገብ አልተገኘም።</div>`;
+          return;
+        }
+
+        const regApproved = regMatch && String(regMatch.status || "").toLowerCase() === "approved";
+        const payApproved = payMatch && String(payMatch.status || "").toLowerCase() === "approved";
+        const codeToCheck = normalizeCode((regMatch && regMatch.studentCode) || (payMatch && payMatch.studentCode) || q);
+        const isWinner = winners.some(w =>
+          (regMatch && String(w.studentRegId || w.id || "") === String(regMatch.id || regMatch.docId || "")) ||
+          (codeToCheck && normalizeCode(w.studentCode) === codeToCheck)
+        );
+
+        box.innerHTML = `
+          <div class="admin-card ${regApproved ? 'approved' : ''}">
+            <div><strong>ኮድ፦</strong> <span class="code-pill">${escapeHtml(codeToCheck || q)}</span></div>
+            ${regMatch ? `
+              <div style="margin-top:6px;"><strong>ስም፦</strong> ${escapeHtml(regMatch.fullName)}</div>
+              <div><strong>ትምህርቶች፦</strong> ${escapeHtml(Array.isArray(regMatch.courses) ? regMatch.courses.join("፣ ") : regMatch.courses)}</div>
+              <div><strong>የምዝገባ ሁኔታ፦</strong> <span class="badge ${regApproved ? 'badge-approved' : 'badge-pending'}">${regApproved ? '✅ Approved (ተረጋግጧል)' : '⏳ በመጠባበቅ ላይ'}</span></div>
+            ` : `<div><strong>የምዝገባ ሁኔታ፦</strong> አልተገኘም</div>`}
+            <div style="margin-top:6px;"><strong>የክፍያ/ደረሰኝ ሁኔታ፦</strong> ${
+              payMatch
+                ? `<span class="badge ${payApproved ? 'badge-approved' : 'badge-pending'}">${payApproved ? '✅ ክፍያ ተረጋግጧል' : '⏳ ደረሰኝ በመጠባበቅ ላይ'}</span> (${escapeHtml(payMatch.receiptNo)})`
+                : `<span class="badge badge-pending">ደረሰኝ አልተላከም</span>`
+            }</div>
+            ${isWinner ? `<div style="margin-top:8px; color:#059669; font-weight:bold;">🎉 እንኳን ደስ አለዎት! በነፃ እጣ ተመርጠዋል።</div>` : ""}
+          </div>
+        `;
+      } catch (err) {
+        box.innerHTML = `<div class="error-box">❌ ${escapeHtml(err.message)}</div>`;
+      }
+    };
+
+    async function loadPublicWinners() {
+      const monthKey = getCurrentMonthKey();
+      const el = document.getElementById("publicWinnersList");
+      try {
+        const snap = await getDocs(collection(db, "lotteryWinners"));
+        dbWinners = snap.docs.map(d => ({ docId: d.id, ...d.data() }));
+      } catch {}
+      const monthWinners = dbWinners.filter(w => (w.monthKey || monthKey) === monthKey);
+      if (!monthWinners.length) {
+        el.innerHTML = `<div class="hint">በዚህ ወር (${escapeHtml(monthKey)}) የወጣ የነፃ እጣ የለም።</div>`;
+        return;
+      }
+      el.innerHTML = monthWinners.map(w => `
+        <div class="winner-card">
+          <div>
+            <strong>${escapeHtml(w.studentCode)}</strong> — ${escapeHtml(w.fullName)}
+            <div class="hint" style="margin:0;">ወር፡ ${escapeHtml(w.monthKey)} | ${escapeHtml(w.drawnAt || "")}</div>
+          </div>
+          <span class="badge badge-approved">🎁 ነፃ ተማሪ</span>
+        </div>
+      `).join("");
+    }
+    loadPublicWinners();
+
+    window.downloadReceiptCard = function(type) {
+      const data = type === "reg" ? lastRegData : lastPayData;
+      if (!data) { showToast("⚠️ መጀመሪያ ፎርሙን ይሙሉ።", true); return; }
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d");
+      canvas.width = 720; canvas.height = type === "reg" ? 1020 : 840;
+      ctx.fillStyle = "#eef4fc"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(30, 30, canvas.width - 60, canvas.height - 60);
+      const grad = ctx.createLinearGradient(30, 30, canvas.width - 30, 150);
+      grad.addColorStop(0, "#06388a"); grad.addColorStop(1, "#1665e3");
+      ctx.fillStyle = grad; ctx.fillRect(30, 30, canvas.width - 60, 120);
+      ctx.fillStyle = "#ffffff"; ctx.font = "bold 28px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("የአምባሻው ዶክተር ኦንላይን ማሰልጠኛ", canvas.width / 2, 85);
+      ctx.font = "18px sans-serif";
+      ctx.fillText(type === "reg" ? "✅ የምዝገባ ማረጋገጫ ደረሰኝ" : "✅ የክፍያ ደረሰኝ ማረጋገጫ", canvas.width / 2, 122);
+      ctx.textAlign = "left";
+      let y = 190;
+      const drawRow = (label, val) => {
+        ctx.fillStyle = "#475569"; ctx.font = "bold 20px sans-serif"; ctx.fillText(label, 65, y);
+        ctx.fillStyle = "#0f172a"; ctx.font = "20px sans-serif"; ctx.fillText(String(val).slice(0, 36), 270, y);
+        ctx.strokeStyle = "#e2e8f0"; ctx.beginPath(); ctx.moveTo(65, y + 14); ctx.lineTo(canvas.width - 65, y + 14); ctx.stroke();
+        y += 48;
+      };
+      const lines = type === "reg" ? [
+        ["የተማሪ ኮድ፦", data.studentCode || ""],
+        ["ስም፦", data.fullName], ["ስልክ፦", data.phone], ["አድራሻ፦", data.address],
+        ["መታወቂያ፦", data.idType + " - " + data.idNumber], ["ትምህርቶች፦", data.courses.join("፣ ")],
+        ["መመዝገቢያ፦", "200 ብር"], ["የትምህርት ክፍያ፦", data.courseFee.toLocaleString() + " ብር"]
+      ] : [
+        ["የተማሪ ኮድ፦", data.studentCode || "-"],
+        ["የደረሰኝ ቁጥር፦", data.receiptNo], ["ሁኔታ፦", "ለማረጋገጫ ዝግጁ"]
+      ];
+      lines.forEach(([l, v]) => drawRow(l, v));
+      const finishDownload = () => {
+        const a = document.createElement("a");
+        a.download = type === "reg" ? "registration-receipt.png" : "payment-receipt.png";
+        a.href = canvas.toDataURL("image/png");
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        showToast("✅ ደረሰኙ በፎቶ ወርዷል!");
+      };
+      const imgData = type === "reg" ? savedRegPhotoForReceipt : savedPayPhotoForReceipt;
+      if (imgData) {
+        const img = new Image();
+        img.onload = () => {
+          const ratio = Math.min(360 / img.width, 220 / img.height);
+          ctx.drawImage(img, 65, y + 15, img.width * ratio, img.height * ratio);
+          finishDownload();
+        };
+        img.onerror = finishDownload;
+        img.src = imgData;
+      } else finishDownload();
+    };
+
+    window.sendReceiptToAdminTg = function(type) {
+      const data = type === "reg" ? lastRegData : lastPayData;
+      if (!data) { showToast("⚠️ መጀመሪያ ፎርሙን ይሙሉ።", true); return; }
+      const msg = type === "reg"
+        ? `📋 አዲስ ምዝገባ (${data.studentCode || data.id})\nስም: ${data.fullName}\nስልክ: ${data.phone}\nኮርሶች: ${(data.courses || []).join(", ")}`
+        : `🧾 የክፍያ ደረሰኝ (${data.studentCode || data.id})\nቁጥር: ${data.receiptNo}`;
+      const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(ADMIN_TG_SHARE_URL)}&text=${encodeURIComponent(msg)}`;
+      if (tg && tg.openTelegramLink) tg.openTelegramLink(shareUrl);
+      else window.open(shareUrl, "_blank");
+    };
+
+    function getAdminEmailForOtp() {
+      return (document.getElementById("adminEmailInput").value || ALLOWED_ADMIN_EMAIL).trim().toLowerCase();
+    }
+    window.requestEmailOtp = async function() {
+      const email = getAdminEmailForOtp();
+      if (email !== ALLOWED_ADMIN_EMAIL) { showToast("⛔ የተፈቀደ የአድሚን ኢሜይል አይደለም።", true); return; }
+      const res = await postToGas({ action: "request_otp", email });
+      showToast(res && res.ok ? "✉️ 6-አሃዝ OTP ወደ ኢሜይል ተልኳል።" : ((res && res.error) || "OTP መላክ አልተቻለም።"), !(res && res.ok));
+    };
+    window.verifyEmailOtp = async function() {
+      const otp = (document.getElementById("adminOtpInput").value || "").trim();
+      const email = getAdminEmailForOtp();
+      if (!/^\d{6}$/.test(otp)) { showToast("⚠️ 6 አሃዝ OTP ያስገቡ።", true); return; }
+      const res = await postToGas({ action: "verify_otp", email, otp });
+      if (res && res.ok && res.sessionToken) {
+        adminSessionToken = res.sessionToken;
+        sessionStorage.setItem(ADMIN_TOKEN_KEY, adminSessionToken);
+        document.getElementById("adminOtpInput").value = "";
+        openAdminDashboard();
+        await loadRemoteAdminFeed();
+        showToast("✅ በOTP ተረጋግጧል።");
+      } else {
+        showToast((res && res.error) || "OTP ትክክል አይደለም።", true);
+      }
+    };
+
+    function openAdminDashboard() {
+      if (!adminSessionToken) { lockAdmin(true); return; }
+      document.getElementById("adminLoginBox").style.display = "none";
+      document.getElementById("adminDashboard").style.display = "block";
+      window.renderAdmin();
+    }
+    window.lockAdmin = function(silent = false) {
+      adminSessionToken = "";
+      sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+      document.getElementById("adminLoginBox").style.display = "block";
+      document.getElementById("adminDashboard").style.display = "none";
+      if (!silent) showToast("🔒 ከአድሚን ወጥተዋል።");
+    };
+
+    window.loadRemoteAdminFeed = async function() {
+      if (!adminSessionToken) return;
+      try {
+        const [regSnap, paySnap, winSnap] = await Promise.all([
+          getDocs(collection(db, "registrations")),
+          getDocs(collection(db, "receipts")),
+          getDocs(collection(db, "lotteryWinners"))
+        ]);
+        dbRegs = regSnap.docs.map(d => ({ docId: d.id, id: d.id, ...d.data() })).sort((a, b) => String(b.id).localeCompare(String(a.id)));
+        dbPays = paySnap.docs.map(d => ({ docId: d.id, ...d.data() })).sort((a, b) => String(b.id || b.docId).localeCompare(String(a.id || a.docId)));
+        dbWinners = winSnap.docs.map(d => ({ docId: d.id, ...d.data() }));
+        await refreshAdminCounterDisplay();
+        window.renderAdmin();
+        showToast("🔄 ከ Firestore ታድሷል።");
+      } catch (err) {
+        showToast("⚠️ " + err.message, true);
+      }
+    };
+
+    window.setRecordStatus = async function(type, id, status) {
+      if (!adminSessionToken) return;
+      const col = type === "reg" ? "registrations" : "receipts";
+      await updateDoc(doc(db, col, id), { status });
+      await window.loadRemoteAdminFeed();
+      showToast(status === "approved" ? "✅ ተረጋግጧል!" : "⏳ ወደ መጠባበቂያ ተመልሷል።");
+    };
+
+    window.deleteRecord = async function(type, id) {
+      if (!adminSessionToken) return;
+      const col = type === "reg" ? "registrations" : "receipts";
+      await deleteDoc(doc(db, col, id));
+      await window.loadRemoteAdminFeed();
+      showToast("🗑️ ከዳታቤዝ ተሰርዟል።");
+    };
+
+    window.resetCounterToZero = async function() {
+      if (!adminSessionToken) return;
+      await setDoc(doc(db, "counts", COUNTER_DOC_ID), { lastNumber: 0, updatedAt: serverTimestamp() }, { merge: true });
+      await refreshAdminCounterDisplay();
+      showToast("🔢 የ counts ቆጣሪ ወደ 0 ተመልሷል። ቀጣዩ AM-001 ነው።");
+    };
+
+    window.drawFreeLottery = async function() {
+      if (!adminSessionToken || isDrawingLottery) return;
+      const monthKey = getCurrentMonthKey();
+      const monthCount = dbWinners.filter(w => (w.monthKey || monthKey) === monthKey).length;
+      if (monthCount >= MONTHLY_LOTTERY_LIMIT) {
+        showToast(`⛔ በወር ${MONTHLY_LOTTERY_LIMIT} ሰው ብቻ ነው የሚፈቀደው።`, true);
+        return;
+      }
+
+      // ቀደም ሲል በማንኛውም ወር የወጡ ሰዎች ድጋሚ እንዳይወጡ ማጣራት
+      const usedCodes = new Set(dbWinners.map(w => normalizeCode(w.studentCode)).filter(Boolean));
+      const usedRegIds = new Set(dbWinners.map(w => String(w.studentRegId || w.id || "").trim()).filter(Boolean));
+      const usedPhones = new Set(dbWinners.map(w => normalizePhone(w.phone)).filter(Boolean));
+
+      const pool = dbRegs.filter(r => {
+        if (r.status !== "approved") return false;
+        const code = normalizeCode(r.studentCode);
+        const rid = String(r.id || r.docId || "").trim();
+        const phone = normalizePhone(r.phone);
+        if (code && usedCodes.has(code)) return false;
+        if (rid && usedRegIds.has(rid)) return false;
+        if (phone && usedPhones.has(phone)) return false;
+        return true;
+      });
+
+      if (!pool.length) {
+        showToast("⚠️ በእጣ ያልወጣ Approved ሰልጣኝ የለም።", true);
+        return;
+      }
+
+      isDrawingLottery = true;
+      const btn = document.getElementById("btnDrawLottery");
+      if (btn) btn.disabled = true;
+
+      try {
+        // ትክክለኛ የዘፈቀደ ምርጫ (crypto ካለ ይጠቀማል)
+        let randIdx = 0;
+        if (window.crypto && window.crypto.getRandomValues) {
+          const arr = new Uint32Array(1);
+          window.crypto.getRandomValues(arr);
+          randIdx = arr[0] % pool.length;
+        } else {
+          randIdx = Math.floor(Math.random() * pool.length);
+        }
+        const chosen = pool[randIdx];
+
+        const entry = {
+          studentRegId: String(chosen.id || chosen.docId || ""),
+          studentCode: normalizeCode(chosen.studentCode) || String(chosen.id || chosen.docId || ""),
+          fullName: chosen.fullName || "",
+          phone: chosen.phone || "",
+          monthKey,
+          drawnAt: new Date().toLocaleString("am-ET")
+        };
+        await addDoc(collection(db, "lotteryWinners"), entry);
+        document.getElementById("lotteryLatestResult").innerHTML =
+          `🎉 የነፃ እጣ አሸናፊ፦ <span class="code-pill">${escapeHtml(entry.studentCode)}</span> — ${escapeHtml(entry.fullName)}`;
+        await window.loadRemoteAdminFeed();
+        await loadPublicWinners();
+      } catch (err) {
+        showToast("❌ እጣ ማውጣት አልተቻለም፡ " + err.message, true);
+      } finally {
+        isDrawingLottery = false;
+        if (btn) btn.disabled = false;
+      }
+    };
+
+    window.removeLotteryWinner = async function(docId, studentCode = "") {
+      if (!adminSessionToken) return;
+      try {
+        const snap = await getDocs(collection(db, "lotteryWinners"));
+        const targets = snap.docs.filter(d => {
+          const data = d.data() || {};
+          return d.id === docId || (studentCode && normalizeCode(data.studentCode) === normalizeCode(studentCode));
+        });
+        if (!targets.length) {
+          await deleteDoc(doc(db, "lotteryWinners", docId));
+        } else {
+          await Promise.all(targets.map(t => deleteDoc(doc(db, "lotteryWinners", t.id))));
+        }
+        await window.loadRemoteAdminFeed();
+        await loadPublicWinners();
+        showToast("🗑️ እጣ በትክክል ተሰርዟል።");
+      } catch (err) {
+        showToast("❌ መሰረዝ አልተቻለም፡ " + err.message, true);
+      }
+    };
+
+    window.exportAdminCsv = function() {
+      const rows = [["Type", "Code", "ID", "Date", "Name", "Phone", "Address", "Courses", "Fee", "ReceiptNo", "Status"]];
+      dbRegs.forEach(r => rows.push(["Registration", r.studentCode || "", r.id || "", r.date || "", r.fullName || "", r.phone || "", r.address || "", Array.isArray(r.courses) ? r.courses.join("፣ ") : (r.courses || ""), r.courseFee || 0, "", r.status || "pending"]));
+      dbPays.forEach(p => rows.push(["Receipt", p.studentCode || "", p.id || "", p.date || "", "", "", "", "", "", p.receiptNo || "", p.status || "pending"]));
+      const csvContent = rows.map(row => row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+      const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = `ambashaw-firestore-backup-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    };
+
+    window.renderAdmin = function() {
+      if (!adminSessionToken) { window.lockAdmin(true); return; }
+      const q = (document.getElementById("adminSearch").value || "").trim().toLowerCase();
+      const qPhone = normalizePhone(q);
+
+      document.getElementById("statTotalRegs").textContent = dbRegs.length;
+      document.getElementById("statApprovedRegs").textContent = dbRegs.filter(r => r.status === "approved").length;
+      document.getElementById("statPendingRegs").textContent = dbRegs.filter(r => r.status !== "approved").length;
+      document.getElementById("statTotalPays").textContent = dbPays.length;
+
+      const monthKey = getCurrentMonthKey();
+      const monthCount = dbWinners.filter(w => (w.monthKey || monthKey) === monthKey).length;
+      document.getElementById("monthlyQuotaHint").textContent = `የዚህ ወር (${monthKey}) እጣ፡ ${monthCount} / ${MONTHLY_LOTTERY_LIMIT}`;
+      const drawBtn = document.getElementById("btnDrawLottery");
+      if (drawBtn) drawBtn.disabled = monthCount >= MONTHLY_LOTTERY_LIMIT;
+
+      document.getElementById("lotteryWinnersList").innerHTML = dbWinners.map(w => `
+        <div class="winner-card">
+          <div>
+            <strong>${escapeHtml(w.studentCode)}</strong> — ${escapeHtml(w.fullName)} (${escapeHtml(w.phone)})
+            <div class="hint" style="margin:0;">ወር፡ ${escapeHtml(w.monthKey || monthKey)}</div>
+          </div>
+          <button type="button" class="btn-danger" onclick="removeLotteryWinner('${escapeHtml(w.docId)}','${escapeHtml(w.studentCode || "")}')">🗑️ ሰርዝ</button>
+        </div>
+      `).join("") || `<div class="hint">እስካሁን የወጣ እጣ የለም።</div>`;
+
+      const filteredRegs = dbRegs.filter(r => !q || (r.fullName || "").toLowerCase().includes(q) || (r.studentCode || "").toLowerCase().includes(q) || normalizePhone(r.phone).includes(qPhone));
+      document.getElementById("adminRegsList").innerHTML = filteredRegs.map(r => `
+        <div class="admin-card ${r.status === 'approved' ? 'approved' : ''}">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+            <strong>${escapeHtml(r.fullName || "")} <span class="code-pill">${escapeHtml(r.studentCode || r.id)}</span></strong>
+            <span class="badge ${r.status === 'approved' ? 'badge-approved' : 'badge-pending'}">${r.status === 'approved' ? '✅ Approved' : '⏳ Pending'}</span>
+          </div>
+          <div>📞 ${escapeHtml(r.phone || "")} | 📍 ${escapeHtml(r.address || "")}</div>
+          <div>📚 ${escapeHtml(Array.isArray(r.courses) ? r.courses.join("፣ ") : (r.courses || ""))} (${Number(r.courseFee || 0).toLocaleString()} ብር)</div>
+          ${r.photo ? `<img src="${escapeHtml(r.photo)}" alt="የመታወቂያ ፎቶ" />` : ""}
+          <div class="admin-actions">
+            ${r.status !== 'approved'
+              ? `<button type="button" class="btn-approve" onclick="setRecordStatus('reg','${escapeHtml(r.docId)}','approved')">✅ አጽድቅ</button>`
+              : `<button type="button" class="btn-secondary" style="width:auto;margin:0;padding:6px 10px;font-size:12px;" onclick="setRecordStatus('reg','${escapeHtml(r.docId)}','pending')">⏳ መልስ</button>`}
+            <button type="button" class="btn-danger" onclick="deleteRecord('reg','${escapeHtml(r.docId)}')">🗑️ ሰርዝ</button>
+          </div>
+        </div>
+      `).join("") || `<p style="color:#64748b; font-size:13px;">ምዝገባ የለም።</p>`;
+
+      const filteredPays = dbPays.filter(p => !q || (p.receiptNo || "").toLowerCase().includes(q) || (p.studentCode || "").toLowerCase().includes(q));
+      document.getElementById("adminPaysList").innerHTML = filteredPays.map(p => `
+        <div class="admin-card ${p.status === 'approved' ? 'approved' : ''}">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong>🧾 ${escapeHtml(p.receiptNo || "")} ${p.studentCode ? `<span class="code-pill">${escapeHtml(p.studentCode)}</span>` : ""}</strong>
+            <span class="badge ${p.status === 'approved' ? 'badge-approved' : 'badge-pending'}">${p.status === 'approved' ? '✅ Approved' : '⏳ Pending'}</span>
+          </div>
+          ${p.photo ? `<img src="${escapeHtml(p.photo)}" alt="የደረሰኝ ፎቶ" />` : ""}
+          <div class="admin-actions">
+            ${p.status !== 'approved'
+              ? `<button type="button" class="btn-approve" onclick="setRecordStatus('pay','${escapeHtml(p.docId)}','approved')">✅ አጽድቅ</button>`
+              : `<button type="button" class="btn-secondary" style="width:auto;margin:0;padding:6px 10px;font-size:12px;" onclick="setRecordStatus('pay','${escapeHtml(p.docId)}','pending')">⏳ መልስ</button>`}
+            <button type="button" class="btn-danger" onclick="deleteRecord('pay','${escapeHtml(p.docId)}')">🗑️ ሰርዝ</button>
+          </div>
+        </div>
+      `).join("") || `<p style="color:#64748b; font-size:13px;">ደረሰኝ የለም።</p>`;
+    };
+  </script>
+</body>
+</html>
